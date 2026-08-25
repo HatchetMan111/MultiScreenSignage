@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Digital Signage – Screens</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#14161C;--ink-soft:#585F72;--ink-faint:#9096A6;
+  --paper:#EEF0F5;--panel:#FFFFFF;--line:#DFE2E9;--line-soft:#EBEDF2;
+  --accent:#E2A13B;--accent-ink:#7A4E10;--accent-soft:#FBEEDA;--accent-line:#EFC98A;
+  --danger:#D1483A;--danger-soft:#FBEAE7;--success:#3F8F6F;--success-soft:#E7F2ED;
+  --radius-lg:18px;--radius-md:12px;--radius-sm:8px;
+  --shadow-card:0 1px 2px rgba(20,22,28,.04),0 10px 24px -8px rgba(20,22,28,.10);
+  --shadow-lift:0 6px 16px -4px rgba(20,22,28,.14),0 20px 44px -12px rgba(20,22,28,.16);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+html{font-size:15px}
+body{font-family:var(--font);background:var(--paper);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+.header{background:var(--ink);color:#fff;padding:1.1rem 2.5rem;display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:.7rem}
+.brand h1{font-size:1.15rem;font-weight:800;letter-spacing:-.01em}
+.brand .tag{display:inline-block;margin-left:.6rem;font-family:var(--font-mono);font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(226,161,59,.4);border-radius:999px;padding:.15rem .55rem;vertical-align:middle}
+.header a{color:rgba(255,255,255,.55);text-decoration:none;font-size:.82rem;padding:.45rem .8rem;border-radius:8px;transition:all .2s}
+.header a:hover{color:#fff;background:rgba(255,255,255,.1)}
+.container{max-width:920px;margin:0 auto;padding:2rem}
+.toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;gap:1rem;flex-wrap:wrap}
+.toolbar h2{font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
+.toolbar p.hint{font-size:.82rem;color:var(--ink-soft);margin-top:.2rem}
+.new-screen{display:flex;gap:.5rem}
+.new-screen input{padding:.55rem .8rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:.85rem;font-family:var(--font);background:var(--panel);min-width:200px}
+.new-screen input:focus{outline:none;border-color:var(--accent)}
+.btn{background:var(--ink);color:#fff;border:none;padding:.55rem 1.3rem;border-radius:var(--radius-sm);cursor:pointer;font-size:.85rem;font-weight:600;transition:all .18s;font-family:var(--font)}
+.btn:hover{background:#25272F;box-shadow:var(--shadow-card)}
+.btn.btn-accent{background:var(--accent);color:var(--accent-ink)}
+.btn.btn-accent:hover{background:#EDAE52}
+.screen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
+.screen-card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius-lg);padding:1.3rem;box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:.6rem}
+.screen-card h3{font-size:.98rem;font-weight:700;display:flex;align-items:center;gap:.4rem}
+.screen-card .badge{font-family:var(--font-mono);font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.15rem .5rem;border-radius:999px}
+.badge.online{background:var(--success-soft);color:var(--success)}
+.badge.offline{background:var(--danger-soft);color:var(--danger)}
+.badge.unknown{background:var(--line-soft);color:var(--ink-faint)}
+.player-url{background:var(--paper);padding:.55rem .7rem;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:.72rem;word-break:break-all;cursor:pointer;border:1.5px solid var(--line);transition:all .15s;color:var(--ink-soft)}
+.player-url:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+.item-count{font-size:.78rem;color:var(--ink-faint)}
+.card-actions{display:flex;gap:.5rem;margin-top:.2rem}
+.card-actions .btn{flex:1;text-align:center;text-decoration:none;padding:.5rem .8rem;font-size:.8rem}
+.card-actions .btn-danger{background:var(--danger-soft);color:var(--danger)}
+.card-actions .btn-danger:hover{background:#F6D4CD}
+.empty-hint{font-size:.82rem;color:var(--ink-faint);text-align:center;padding:2rem;border:1.5px dashed var(--line);border-radius:var(--radius-lg)}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="brand"><h1>Digital Signage<span class="tag">Screens</span></h1></div>
+  <a href="/admin">← Zurück zur Medien-Bibliothek</a>
+</div>
+<div class="container">
+  <div class="toolbar">
+    <div>
+      <h2>🖥️ Screens</h2>
+      <p class="hint">Jeder Screen hat seine eigene Playlist &amp; Einstellungen. Zeitpläne, Medien-Bibliothek und Notfall-Alarm gelten für alle Screens gemeinsam.</p>
+    </div>
+    <div class="new-screen">
+      <input type="text" id="newScreenName" placeholder="z. B. Empfang" maxlength="60">
+      <button class="btn btn-accent" onclick="createScreen()">+ Neuer Screen</button>
+    </div>
+  </div>
+
+  <div class="screen-grid" id="screenGrid">
+    {% for s in screens %}
+    <div class="screen-card" data-id="{{ s.id }}">
+      <h3>
+        {{ s.name }}
+        {% if s.seconds_ago is not none and s.seconds_ago < 90 %}<span class="badge online">Online</span>
+        {% elif s.seconds_ago is not none %}<span class="badge offline">Offline</span>
+        {% else %}<span class="badge unknown">Nie verbunden</span>{% endif %}
+      </h3>
+      <div class="player-url" onclick="copyUrl('{{ s.url }}')" title="Klick zum Kopieren">{{ s.url }}</div>
+      <div class="item-count">{{ s.item_count }} Element{{ 'e' if s.item_count != 1 else '' }} in der Playlist</div>
+      <div class="card-actions">
+        {% if s.id == 'default' %}
+          <a class="btn" href="/admin">Playlist bearbeiten</a>
+        {% else %}
+          <a class="btn" href="/admin/screens/{{ s.id }}">Playlist bearbeiten</a>
+          <button class="btn btn-danger" onclick="deleteScreen('{{ s.id }}','{{ s.name }}')">Löschen</button>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+function copyUrl(url){
+  navigator.clipboard?.writeText(url).catch(()=>{});
+  const el=event.currentTarget;const old=el.textContent;el.textContent='✅ Kopiert!';
+  setTimeout(()=>{el.textContent=old},1200);
+}
+
+async function createScreen(){
+  const input=document.getElementById('newScreenName');
+  const name=input.value.trim();
+  if(!name){input.focus();return}
+  const r=await fetch('/api/screens',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+  if(r.ok){location.reload()}else{alert('Screen konnte nicht angelegt werden.')}
+}
+
+async function deleteScreen(id,name){
+  if(!confirm('Screen "'+name+'" wirklich löschen? Der zugehörige Player-Link funktioniert danach nicht mehr.'))return;
+  const r=await fetch('/api/screens/'+encodeURIComponent(id),{method:'DELETE'});
+  if(r.ok){location.reload()}else{alert('Löschen fehlgeschlagen.')}
+}
+
+document.getElementById('newScreenName').addEventListener('keydown',e=>{if(e.key==='Enter')createScreen()});
+</script>
+</body>
+</html>

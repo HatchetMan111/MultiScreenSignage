@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Digital Signage – {{ screen.name }}</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#14161C;--ink-soft:#585F72;--ink-faint:#9096A6;
+  --paper:#EEF0F5;--panel:#FFFFFF;--line:#DFE2E9;--line-soft:#EBEDF2;
+  --accent:#E2A13B;--accent-ink:#7A4E10;--accent-soft:#FBEEDA;--accent-line:#EFC98A;
+  --danger:#D1483A;--danger-soft:#FBEAE7;--success:#3F8F6F;--success-soft:#E7F2ED;
+  --radius-lg:18px;--radius-md:12px;--radius-sm:8px;
+  --shadow-card:0 1px 2px rgba(20,22,28,.04),0 10px 24px -8px rgba(20,22,28,.10);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+html{font-size:15px}
+body{font-family:var(--font);background:var(--paper);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+.header{background:var(--ink);color:#fff;padding:1.1rem 2.5rem;display:flex;justify-content:space-between;align-items:center}
+.brand h1{font-size:1.15rem;font-weight:800;letter-spacing:-.01em}
+.brand .tag{display:inline-block;margin-left:.6rem;font-family:var(--font-mono);font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(226,161,59,.4);border-radius:999px;padding:.15rem .55rem;vertical-align:middle}
+.header a{color:rgba(255,255,255,.55);text-decoration:none;font-size:.82rem;padding:.45rem .8rem;border-radius:8px;transition:all .2s}
+.header a:hover{color:#fff;background:rgba(255,255,255,.1)}
+.container{max-width:1100px;margin:0 auto;padding:2rem;display:grid;grid-template-columns:1fr 320px;gap:1.5rem;align-items:start}
+@media(max-width:900px){.container{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius-lg);padding:1.4rem;margin-bottom:1.1rem;box-shadow:var(--shadow-card)}
+.card h3{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:1rem;color:var(--ink-soft);display:flex;align-items:center;gap:.45rem}
+.name-row{display:flex;gap:.5rem;align-items:center;margin-bottom:1rem}
+.name-row input{flex:1;padding:.6rem .8rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:1rem;font-weight:700;font-family:var(--font);background:var(--paper)}
+.name-row input:focus{outline:none;border-color:var(--accent)}
+.player-url{background:var(--paper);padding:.6rem .75rem;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:.75rem;word-break:break-all;cursor:pointer;border:1.5px solid var(--line);color:var(--ink-soft)}
+.player-url:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+.list{display:flex;flex-direction:column;gap:.4rem}
+.row{display:flex;align-items:center;gap:.6rem;padding:.55rem .7rem;border:1px solid var(--line-soft);border-radius:var(--radius-sm);background:var(--paper)}
+.row .ic{font-size:1.1rem;width:1.4rem;text-align:center;flex-shrink:0}
+.row .nm{flex:1;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .pos{font-family:var(--font-mono);font-size:.68rem;color:var(--accent-ink);background:var(--accent-soft);border-radius:5px;padding:.05rem .4rem;flex-shrink:0}
+.row button{background:none;border:none;cursor:pointer;font-size:.95rem;padding:.2rem .35rem;border-radius:5px;color:var(--ink-faint);transition:all .15s}
+.row button:hover{background:var(--panel);color:var(--ink)}
+.row button:disabled{opacity:.25;cursor:default}
+.empty{font-size:.8rem;color:var(--ink-faint);text-align:center;padding:1.2rem;border:1.5px dashed var(--line);border-radius:var(--radius-sm)}
+.setting-row{margin-bottom:.85rem}
+.setting-row>label{display:block;font-size:.8rem;font-weight:600;color:var(--ink);margin-bottom:.35rem}
+.setting-row input[type="number"],.setting-row select{width:100%;padding:.5rem .7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:.88rem;background:var(--paper);color:var(--ink);font-family:var(--font)}
+.setting-row input[type="number"]:focus,.setting-row select:focus{outline:none;border-color:var(--accent)}
+.setting-row input[type="color"]{width:52px;height:38px;border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:2px;cursor:pointer;background:var(--panel)}
+.switch-row{display:flex;align-items:center;gap:.65rem;cursor:pointer;padding:.4rem 0}
+.switch{position:relative;display:inline-flex;flex-shrink:0;width:2.35rem;height:1.35rem}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch-track{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:background .2s}
+.switch-thumb{position:absolute;top:2px;left:2px;width:1.05rem;height:1.05rem;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(20,22,28,.3)}
+.switch input:checked~.switch-track{background:var(--accent)}
+.switch input:checked~.switch-track .switch-thumb{transform:translateX(1rem)}
+.switch-label{font-size:.85rem;color:var(--ink);font-weight:500}
+.btn{background:var(--ink);color:#fff;border:none;padding:.6rem 1.3rem;border-radius:var(--radius-sm);cursor:pointer;font-size:.85rem;font-weight:600;transition:all .18s;font-family:var(--font);width:100%}
+.btn:hover{background:#25272F}
+.btn.btn-accent{background:var(--accent);color:var(--accent-ink)}
+.btn.btn-accent:hover{background:#EDAE52}
+.save-bar{position:sticky;bottom:1rem}
+.toast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.6rem 1.2rem;border-radius:999px;font-size:.82rem;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="brand"><h1>Digital Signage<span class="tag">{{ screen.name }}</span></h1></div>
+  <a href="/admin/screens">← Alle Screens</a>
+</div>
+<div class="container">
+  <div>
+    <div class="card">
+      <h3><span class="ic">🖥️</span> Screen</h3>
+      <div class="name-row">
+        <input type="text" id="screenName" value="{{ screen.name }}" maxlength="60">
+        <button class="btn btn-accent" style="width:auto" onclick="renameScreen()">Umbenennen</button>
+      </div>
+      <div class="player-url" onclick="copyUrl('{{ player_url }}')" title="Klick zum Kopieren">{{ player_url }}</div>
+    </div>
+
+    <div class="card">
+      <h3><span class="ic">▶️</span> Playlist <span style="font-weight:400;text-transform:none;letter-spacing:0">(<span id="plCount">{{ playlist|length }}</span> Elemente)</span></h3>
+      <div class="list" id="playlistList"></div>
+      <div class="empty" id="playlistEmpty" style="display:none;margin-top:.4rem">Noch keine Medien zugewiesen – füge unten welche hinzu.</div>
+    </div>
+
+    <div class="card">
+      <h3><span class="ic">🗂️</span> Verfügbare Medien</h3>
+      <p style="font-size:.78rem;color:var(--ink-faint);margin-bottom:.7rem">Kommt aus der globalen Medien-Bibliothek – neue Uploads verwaltest du weiterhin über die <a href="/admin">Haupt-Bibliothek</a>.</p>
+      <div class="list" id="availableList"></div>
+      <div class="empty" id="availableEmpty" style="display:none">Alle Medien sind bereits in dieser Playlist.</div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h3><span class="ic">⚙️</span> Wiedergabe</h3>
+      <div class="setting-row"><label>Layout</label>
+        <select id="layout">
+          <option value="fullscreen"{% if screen.layout=='fullscreen' %} selected{% endif %}>Vollbild</option>
+          <option value="main_ticker"{% if screen.layout=='main_ticker' %} selected{% endif %}>Haupt + Ticker</option>
+          <option value="main_sidebar"{% if screen.layout=='main_sidebar' %} selected{% endif %}>Haupt + Seitenleiste</option>
+          <option value="split_2up"{% if screen.layout=='split_2up' %} selected{% endif %}>2-geteilt</option>
+        </select>
+      </div>
+      <div class="setting-row"><label>Anzeigedauer (Sek.)</label><input type="number" id="duration" value="{{ screen.display_duration }}" min="1" max="3600"></div>
+      <div class="setting-row"><label>Übergang</label>
+        <select id="transition">
+          <option value="fade"{% if screen.transition=='fade' %} selected{% endif %}>Fade</option>
+          <option value="slide"{% if screen.transition=='slide' %} selected{% endif %}>Slide</option>
+          <option value="none"{% if screen.transition=='none' %} selected{% endif %}>Keiner</option>
+        </select>
+      </div>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="shuffle"{% if screen.shuffle %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Zufallswiedergabe</span></label>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="showClock"{% if screen.show_clock %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Uhr anzeigen</span></label>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="showFilename"{% if screen.show_filename %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Dateiname anzeigen</span></label>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="kenBurns"{% if screen.ken_burns %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Ken-Burns-Effekt</span></label>
+    </div>
+    <div class="card">
+      <h3><span class="ic">🎨</span> Hintergrund</h3>
+      <div class="setting-row"><label>Hauptfarbe</label><input type="color" id="bgColor" value="{{ screen.background_color or '#000000' }}"></div>
+      <div class="setting-row"><label>Sekundärbereich-Farbe</label><input type="color" id="bgColor2" value="{{ screen.secondary_background_color or '#000000' }}"></div>
+    </div>
+    <div class="save-bar">
+      <button class="btn btn-accent" onclick="save()">💾 Änderungen speichern</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SCREEN_ID={{ screen_id|tojson }};
+let playlistOrder={{ playlist|tojson }};
+const ALL_MEDIA={{ media|tojson }};
+const ICONS={image:'🖼️',video:'🎬',text:'📝'};
+
+function mediaByName(n){return ALL_MEDIA.find(m=>m.filename===n)}
+
+function renderLists(){
+  const plEl=document.getElementById('playlistList');
+  const avEl=document.getElementById('availableList');
+  plEl.innerHTML='';avEl.innerHTML='';
+  playlistOrder.forEach((name,i)=>{
+    const m=mediaByName(name)||{filename:name,type:'image'};
+    const row=document.createElement('div');row.className='row';
+    row.innerHTML=`<span class="pos">${i+1}</span><span class="ic">${ICONS[m.type]||'📄'}</span><span class="nm">${m.filename}</span>
+      <button title="Nach oben" ${i===0?'disabled':''} onclick="moveItem(${i},-1)">⬆</button>
+      <button title="Nach unten" ${i===playlistOrder.length-1?'disabled':''} onclick="moveItem(${i},1)">⬇</button>
+      <button title="Entfernen" onclick="removeItem(${i})">✕</button>`;
+    plEl.appendChild(row);
+  });
+  document.getElementById('playlistEmpty').style.display=playlistOrder.length?'none':'block';
+  document.getElementById('plCount').textContent=playlistOrder.length;
+
+  const available=ALL_MEDIA.filter(m=>!playlistOrder.includes(m.filename));
+  available.forEach(m=>{
+    const row=document.createElement('div');row.className='row';
+    row.innerHTML=`<span class="ic">${ICONS[m.type]||'📄'}</span><span class="nm">${m.filename}</span>
+      <button title="Zur Playlist hinzufügen" onclick="addItem('${m.filename.replace(/'/g,"\\'")}')">➕</button>`;
+    avEl.appendChild(row);
+  });
+  document.getElementById('availableEmpty').style.display=available.length?'none':'block';
+}
+
+function moveItem(i,dir){
+  const j=i+dir;if(j<0||j>=playlistOrder.length)return;
+  [playlistOrder[i],playlistOrder[j]]=[playlistOrder[j],playlistOrder[i]];
+  renderLists();
+}
+function removeItem(i){playlistOrder.splice(i,1);renderLists()}
+function addItem(name){playlistOrder.push(name);renderLists()}
+
+function copyUrl(url){
+  navigator.clipboard?.writeText(url).catch(()=>{});
+  showToast('📋 Link kopiert');
+}
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1600);
+}
+
+async function renameScreen(){
+  const name=document.getElementById('screenName').value.trim();
+  if(!name)return;
+  const r=await fetch('/api/screens/'+encodeURIComponent(SCREEN_ID),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+  showToast(r.ok?'✅ Umbenannt':'❌ Fehlgeschlagen');
+}
+
+async function save(){
+  const body={
+    playlist:playlistOrder,
+    layout:document.getElementById('layout').value,
+    display_duration:parseInt(document.getElementById('duration').value,10)||8,
+    transition:document.getElementById('transition').value,
+    shuffle:document.getElementById('shuffle').checked,
+    show_clock:document.getElementById('showClock').checked,
+    show_filename:document.getElementById('showFilename').checked,
+    ken_burns:document.getElementById('kenBurns').checked,
+    background_color:document.getElementById('bgColor').value,
+    secondary_background_color:document.getElementById('bgColor2').value,
+  };
+  const r=await fetch('/api/screens/'+encodeURIComponent(SCREEN_ID),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  showToast(r.ok?'✅ Gespeichert':'❌ Speichern fehlgeschlagen');
+}
+
+renderLists();
+</script>
+</body>
+</html>

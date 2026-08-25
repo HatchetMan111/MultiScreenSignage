@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Digital Signage – Admin</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#14161C;--ink-soft:#585F72;--ink-faint:#9096A6;
+  --paper:#EEF0F5;--panel:#FFFFFF;--line:#DFE2E9;--line-soft:#EBEDF2;
+  --accent:#E2A13B;--accent-ink:#7A4E10;--accent-soft:#FBEEDA;--accent-line:#EFC98A;
+  --danger:#D1483A;--danger-soft:#FBEAE7;--success:#3F8F6F;--success-soft:#E7F2ED;
+  --radius-lg:18px;--radius-md:12px;--radius-sm:8px;
+  --shadow-card:0 1px 2px rgba(20,22,28,.04),0 10px 24px -8px rgba(20,22,28,.10);
+  --shadow-lift:0 6px 16px -4px rgba(20,22,28,.14),0 20px 44px -12px rgba(20,22,28,.16);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+html{font-size:15px}
+body{font-family:var(--font);background:var(--paper);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+.eyebrow{font-family:var(--font-mono);font-size:.66rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-soft)}
+
+/* ── Header ── */
+.header{background:var(--ink);color:#fff;padding:1.1rem 2.5rem;display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:.7rem}
+.brand-mark{width:2.1rem;height:2.1rem;flex-shrink:0}
+.brand h1{font-size:1.15rem;font-weight:800;letter-spacing:-.01em}
+.brand .tag{display:inline-block;margin-left:.6rem;font-family:var(--font-mono);font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(226,161,59,.4);border-radius:999px;padding:.15rem .55rem;vertical-align:middle}
+.header .logout{color:rgba(255,255,255,.55);text-decoration:none;font-size:.82rem;padding:.45rem .8rem;border-radius:8px;transition:all .2s;display:flex;align-items:center;gap:.4rem}
+.header .logout:hover{color:#fff;background:rgba(255,255,255,.1)}
+
+/* ── Passwort-Banner ── */
+.banner{background:var(--accent-soft);color:var(--accent-ink);padding:.75rem 2.5rem;font-size:.85rem;text-align:center;border-bottom:1px solid var(--accent-line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem}
+.banner.info{background:#EAF1FE;color:#1D4ED8;border-bottom:1px solid #C6D9FB}
+.banner.emergency{background:#dc2626;color:#fff;flex-direction:row;gap:1rem;font-weight:600}
+.status-line{display:flex;align-items:center;gap:.4rem;font-size:.78rem;color:var(--ink-faint);margin-top:.5rem}
+.status-dot{width:.5rem;height:.5rem;border-radius:50%;background:var(--ink-faint);flex-shrink:0;transition:background .3s}
+.status-dot.online{background:var(--success)}
+.status-dot.offline{background:var(--danger)}
+
+.container{max-width:1280px;margin:0 auto;padding:2rem;display:grid;grid-template-columns:1fr 360px;gap:1.75rem;align-items:start}
+@media(max-width:1024px){.container{grid-template-columns:1fr;padding:1.25rem}}
+
+/* ── Text-Slide-Button (jetzt kompakte Toolbar-Aktion) ── */
+.toolbar{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:1rem;gap:1rem;flex-wrap:wrap}
+.toolbar h2{font-size:1rem;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:.5rem}
+.toolbar h2 .count{font-family:var(--font-mono);font-weight:500;font-size:.78rem;color:var(--ink-faint)}
+.ghost-btn{background:var(--panel);border:1.5px solid var(--line);color:var(--ink);padding:.5rem 1rem;border-radius:999px;cursor:pointer;font-size:.82rem;font-weight:600;transition:all .18s;display:inline-flex;align-items:center;gap:.4rem}
+.ghost-btn:hover{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+
+/* ── Upload-Zone: Leuchttisch-Slot ── */
+.upload-zone{border:2px dashed var(--line);border-radius:var(--radius-lg);padding:2.6rem 2rem;text-align:center;cursor:pointer;transition:all .25s;background:var(--panel);margin-bottom:1.75rem;position:relative}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--accent);background:var(--accent-soft);box-shadow:var(--shadow-card)}
+.upload-zone .icon{width:2.6rem;height:2.6rem;margin:0 auto .9rem;color:var(--ink-faint);transition:color .25s}
+.upload-zone:hover .icon,.upload-zone.dragover .icon{color:var(--accent-ink)}
+.upload-zone p{color:var(--ink-soft);font-size:.9rem;line-height:1.65}
+.upload-zone p strong{color:var(--ink);font-weight:700}
+.upload-zone .hint{font-size:.78rem;color:var(--ink-faint);font-family:var(--font-mono);letter-spacing:.02em}
+
+/* ── Medien-Grid: nummeriertes Filmstreifen-Raster ── */
+.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(198px,1fr));gap:1rem}
+.media-item{position:relative;border-radius:var(--radius-md);overflow:hidden;background:var(--panel);border:1px solid var(--line-soft);box-shadow:var(--shadow-card);cursor:grab;user-select:none;transition:box-shadow .2s,transform .2s}
+.media-item:hover{box-shadow:var(--shadow-lift);transform:translateY(-2px)}
+.media-item.dragging{opacity:.35;transform:scale(.94)}
+.media-item.drag-over{outline:2px solid var(--accent);outline-offset:-2px}
+.media-item.dimmed{opacity:.42}
+.media-item .thumb{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:var(--paper)}
+.media-item .video-badge{width:100%;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;font-size:2.4rem;background:var(--ink);color:#fff}
+.media-item .info{padding:.5rem .6rem;display:flex;align-items:center;gap:.35rem;border-top:1px solid var(--line-soft)}
+.media-item .info .frame-no{font-family:var(--font-mono);font-size:.68rem;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);border-radius:5px;padding:.05rem .35rem;flex-shrink:0}
+.media-item .info .name{font-size:.76rem;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.media-item .info .act-btn{background:none;border:none;cursor:pointer;font-size:.88rem;padding:2px 4px;line-height:1;transition:all .15s;border-radius:5px;color:var(--ink-faint)}
+.media-item .info .act-btn:hover{background:var(--paper);color:var(--ink)}
+.drag-hint{font-size:.76rem;color:var(--ink-faint);text-align:center;padding:.65rem;border:1px dashed var(--line);border-radius:var(--radius-sm);margin-top:.9rem;background:var(--panel)}
+.zone-tray-wrap{margin-top:1.9rem;border-top:1px dashed var(--line);padding-top:1.5rem}
+.zone-tray-wrap h2{font-size:1rem;font-weight:800;letter-spacing:-.01em;margin-bottom:.3rem}
+.zone-tray-hint{font-size:.8rem;color:var(--ink-soft);margin-bottom:.9rem;line-height:1.5}
+.zone-tray{min-height:8rem;border:2px dashed var(--line);border-radius:var(--radius-lg);padding:.9rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.7rem;background:var(--panel);transition:all .2s}
+.zone-tray.drag-target{border-color:var(--accent);background:var(--accent-soft)}
+.zone-tray.empty{display:flex;align-items:center;justify-content:center}
+.zone-tray.empty::before{content:"Medien aus dem Raster oben hierher ziehen";color:var(--ink-faint);font-size:.82rem}
+.zone-chip{position:relative;border-radius:var(--radius-md);overflow:hidden;background:var(--paper);border:1px solid var(--line-soft);box-shadow:var(--shadow-card)}
+.zone-chip .zc-thumb{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:var(--paper)}
+.zone-chip .zc-swatch{width:100%;aspect-ratio:16/10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;padding:.5rem;text-align:center;font-size:.7rem;font-weight:600;overflow:hidden}
+.zone-chip .zc-swatch .zc-icon{font-size:1.4rem}
+.zone-chip .zc-video-badge{width:100%;aspect-ratio:16/10;display:flex;align-items:center;justify-content:center;font-size:1.8rem;background:var(--ink);color:#fff}
+.zone-chip .zc-info{padding:.4rem .5rem;display:flex;align-items:center;gap:.35rem;border-top:1px solid var(--line-soft)}
+.zone-chip .zc-name{flex:1;font-size:.72rem;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zone-chip .zc-back{background:none;border:none;cursor:pointer;color:var(--ink-faint);font-size:.85rem;padding:.1rem .3rem;border-radius:5px;line-height:1;transition:all .15s;flex-shrink:0}
+.zone-chip .zc-back:hover{background:var(--paper);color:var(--danger)}
+.empty-state{text-align:center;padding:3.2rem 2rem;color:var(--ink-faint)}
+.empty-state .icon{width:2.6rem;height:2.6rem;margin:0 auto .7rem;color:var(--ink-faint)}
+.empty-state p{font-size:.9rem}
+
+.media-item .badges{position:absolute;top:.5rem;left:.5rem;display:flex;gap:.25rem;z-index:2}
+.media-item .badge{background:rgba(20,22,28,.72);color:#fff;font-size:.63rem;font-weight:600;padding:.18rem .5rem;border-radius:999px;backdrop-filter:blur(2px)}
+.media-item .badge.expired{background:var(--danger)}
+.media-item .text-thumb{width:100%;aspect-ratio:16/10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;padding:.6rem;text-align:center;font-size:.72rem;font-weight:700;overflow:hidden}
+.media-item .text-thumb .ti{font-size:1.5rem}
+
+/* ── Sidebar-Karten ── */
+.card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius-lg);padding:1.4rem;margin-bottom:1.1rem;box-shadow:var(--shadow-card)}
+.card h3{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:1.1rem;color:var(--ink-soft);display:flex;align-items:center;gap:.45rem}
+.card h3 .ic{font-size:1rem}
+.setting-row{margin-bottom:.85rem}
+.setting-row>label{display:block;font-size:.8rem;font-weight:600;color:var(--ink);margin-bottom:.35rem}
+.setting-row input[type="number"],.setting-row select{width:100%;padding:.5rem .7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:.88rem;background:var(--paper);color:var(--ink);transition:border-color .15s;font-family:var(--font)}
+.setting-row input[type="number"]:focus,.setting-row select:focus{outline:none;border-color:var(--accent)}
+.setting-row input[type="number"]{width:100px;font-family:var(--font-mono)}
+.setting-row input[type="color"]{width:52px;height:38px;border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:2px;cursor:pointer;background:var(--panel)}
+
+/* Toggle-Switches (echte Checkbox bleibt, nur visuell neu) */
+.switch-row{display:flex;align-items:center;gap:.65rem;cursor:pointer;padding:.4rem 0}
+.switch{position:relative;display:inline-flex;flex-shrink:0;width:2.35rem;height:1.35rem}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch-track{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:background .2s}
+.switch-thumb{position:absolute;top:2px;left:2px;width:1.05rem;height:1.05rem;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(20,22,28,.3)}
+.switch input:checked~.switch-track{background:var(--accent)}
+.switch input:checked~.switch-track .switch-thumb{transform:translateX(1rem)}
+.switch input:focus-visible~.switch-track{outline:2px solid var(--accent);outline-offset:2px}
+.switch-label{font-size:.85rem;color:var(--ink);font-weight:500}
+
+.btn{background:var(--ink);color:#fff;border:none;padding:.55rem 1.3rem;border-radius:var(--radius-sm);cursor:pointer;font-size:.85rem;font-weight:600;transition:all .18s;font-family:var(--font)}
+.btn:hover{background:#25272F;box-shadow:var(--shadow-card)}
+.btn.btn-accent{background:var(--accent);color:var(--accent-ink)}
+.btn.btn-accent:hover{background:#EDAE52}
+.btn-row{display:flex;gap:.5rem;margin-top:.3rem}
+.pw-row{display:flex;gap:.5rem}
+.pw-row input[type="password"]{flex:1;padding:.5rem .7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:.85rem;background:var(--paper);font-family:var(--font)}
+.pw-row input[type="password"]:focus{outline:none;border-color:var(--accent)}
+.pw-msg{font-size:.78rem;margin-top:.4rem;min-height:1.2rem;font-weight:600}
+.player-url{background:var(--paper);padding:.7rem .8rem;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:.78rem;word-break:break-all;cursor:pointer;margin-top:.3rem;border:1.5px solid var(--line);transition:all .15s;color:var(--ink-soft)}
+.player-url:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--ink);color:#fff;padding:.7rem 1.3rem;border-radius:var(--radius-sm);font-size:.85rem;z-index:9999;box-shadow:var(--shadow-lift);animation:slideUp .3s ease}
+.toast.err{background:var(--danger)}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+.text-slide-modal-btn{display:none} /* Platzhalter entfernt, Aktion sitzt jetzt in .toolbar */
+
+.layout-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:.9rem}
+.layout-option{border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:.6rem;cursor:pointer;text-align:center;transition:all .15s;background:var(--panel)}
+.layout-option:hover{border-color:var(--accent)}
+.layout-option.active{border-color:var(--accent);background:var(--accent-soft)}
+.layout-option .diagram{width:100%;height:2.5rem;background:var(--paper);border-radius:5px;overflow:hidden;display:flex;margin-bottom:.45rem;border:1px solid var(--line-soft);gap:2px;padding:2px}
+.layout-option .diagram .z{background:var(--line);border-radius:2px}
+.layout-option .diagram .z-main{background:var(--ink-soft)}
+.layout-option.active .diagram .z-main{background:var(--accent)}
+.layout-option span{font-size:.7rem;font-weight:600;color:var(--ink-soft)}
+.layout-option.active span{color:var(--accent-ink)}
+.hint{font-size:.74rem;color:var(--ink-faint);line-height:1.5}
+.media-item .badge.zone{background:rgba(20,22,28,.55)}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(20,22,28,.55);display:none;align-items:center;justify-content:center;z-index:10000;padding:1rem}
+.modal-overlay.show{display:flex}
+.modal{background:var(--panel);border-radius:var(--radius-lg);padding:1.7rem;max-width:420px;width:100%;box-shadow:0 24px 64px rgba(20,22,28,.35);max-height:90vh;overflow-y:auto}
+.modal h3{font-size:1rem;font-weight:800;margin-bottom:1.1rem;display:flex;align-items:center;gap:.4rem}
+.modal textarea{width:100%;padding:.6rem .7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:.9rem;font-family:var(--font);resize:vertical;min-height:70px;background:var(--paper)}
+.modal input[type="text"],.modal input[type="time"],.modal input[type="date"],.modal select{width:100%;padding:.5rem .7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:.85rem;background:var(--paper);font-family:var(--font)}
+.modal textarea:focus,.modal input:focus{outline:none;border-color:var(--accent)}
+.modal label.field-label{display:block;font-size:.76rem;font-weight:600;color:var(--ink-soft);margin:.8rem 0 .35rem;text-transform:uppercase;letter-spacing:.04em}
+.ts-templates{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.9rem}
+.emergency-tabs{display:flex;gap:.4rem;margin-bottom:.8rem}
+.emg-tab{flex:1;background:var(--paper);border:1.5px solid var(--line);border-radius:8px;padding:.45rem;font-size:.78rem;cursor:pointer;color:var(--ink-soft);font-family:var(--font);transition:all .15s}
+.emg-tab.active{background:#dc2626;color:#fff;border-color:#dc2626}
+.ts-tpl{background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:.3rem .7rem;font-size:.74rem;cursor:pointer;color:var(--ink-soft);transition:all .15s;font-family:var(--font)}
+.ts-tpl:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.modal .row2{display:flex;gap:.7rem}
+.modal .row2>div{flex:1}
+.modal .weekdays{display:flex;gap:.3rem;margin-top:.35rem;flex-wrap:wrap}
+.modal .weekdays label{display:flex;flex-direction:column;align-items:center;gap:.25rem;font-size:.68rem;color:var(--ink-soft);cursor:pointer;font-weight:600}
+.modal .weekdays input{accent-color:var(--accent);width:1.1rem;height:1.1rem}
+.modal .modal-actions{display:flex;gap:.5rem;margin-top:1.4rem;justify-content:flex-end;flex-wrap:wrap}
+.modal .btn-cancel{background:var(--paper);color:var(--ink-soft)}
+.modal .btn-cancel:hover{background:var(--line-soft)}
+.modal .btn-danger{background:var(--danger)}
+.modal .btn-danger:hover{background:#B93B2F}
+.modal .hint{font-size:.72rem;color:var(--ink-faint);margin-top:.35rem}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="10" width="24" height="17" rx="3" fill="#25272F" stroke="#3A3D48" stroke-width="1"/>
+      <rect x="11" y="16" width="25" height="18" rx="3" fill="#E2A13B"/>
+      <path d="M20 22.5L27 26.8V18.2L20 22.5Z" fill="#14161C"/>
+    </svg>
+    <h1>Digital Signage<span class="tag">Admin</span></h1>
+  </div>
+  <div style="display:flex;align-items:center;gap:.3rem">
+    <a class="logout" href="/admin/screens">🖥️ Screens</a>
+    <a class="logout" href="/admin/logout">Abmelden ↦</a>
+  </div>
+</div>
+{% if config.emergency %}
+<div class="banner emergency">
+  <span>🚨 NOTFALL-MODUS AKTIV – Player zeigt nur: {% if config.emergency.media %}🖼️ {{ config.emergency.media }}{% else %}„{{ config.emergency.text }}"{% endif %}</span>
+  <button class="btn" style="background:#fff;color:#dc2626;padding:.35rem .9rem" onclick="endEmergency()">✅ Notfall beenden</button>
+</div>
+{% endif %}
+{% if config.force_password_change %}
+<div class="banner">
+  ⚠️ Du verwendest noch das Standard-Passwort. Bitte jetzt unter „🔑 Passwort ändern" ein eigenes, sicheres Passwort (min. 8 Zeichen) setzen.
+</div>
+{% endif %}
+{% if playlist_warnings %}
+<div class="banner info">
+  {% for w in playlist_warnings %}<span>⚠️ {{ w }}</span>{% endfor %}
+</div>
+{% endif %}
+<div class="container">
+  <main>
+    <div class="upload-zone" id="uploadZone">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M12 3l-4 4M12 3l4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <p><strong>Bilder & Videos hier reinziehen</strong><br>oder klicken zum Auswählen</p>
+      <p class="hint">JPG · PNG · GIF · WebP · MP4 · WebM · MOV</p>
+      <input type="file" id="fileInput" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.mp4,.webm,.mov" style="display:none">
+    </div>
+    <div class="toolbar">
+      <h2>📁 Medien <span class="count">({{ media|length }})</span></h2>
+      <button class="ghost-btn" onclick="openTextSlideModal()">✍️ Text-Slide erstellen</button>
+    </div>
+    <div id="mediaContainer">
+      {% if media %}
+      <div class="media-grid" id="mediaGrid">
+        {% set hidden = config.hidden_items or [] %}
+        {% for m in media %}
+        <div class="media-item{% if m.filename in hidden %} dimmed{% endif %}" data-filename="{{ m.filename }}" data-index="{{ loop.index0 }}" draggable="true">
+          {% if m.has_schedule or m.zone == "secondary" %}
+          <div class="badges">
+            {% if m.has_schedule %}<span class="badge{% if m.expired %} expired{% endif %}">{{ '⏰ Abgelaufen' if m.expired else '⏰ Zeitplan' }}</span>{% endif %}
+            {% if m.zone == "secondary" %}<span class="badge zone">◧ Sekundär</span>{% endif %}
+          </div>
+          {% endif %}
+          {% if m.type == "video" %}
+          <div class="video-badge">🎬</div>
+          {% elif m.type == "text" %}
+          <div class="text-thumb" style="background:{{ m.bg_color }};color:{{ m.text_color }}">
+            {% if m.icon %}<span class="ti">{{ m.icon }}</span>{% endif %}
+            <span>{{ m.text }}</span>
+          </div>
+          {% else %}
+          <img class="thumb" src="{{ url_for('serve_media', filename=m.filename) }}" alt="{{ m.filename }}" loading="lazy">
+          {% endif %}
+          <div class="info">
+            <span class="frame-no">{{ '%02d'|format(loop.index) }}</span>
+            <button class="act-btn" onclick="toggleHide('{{ m.filename }}')" title="{{ 'Ausgeblendet' if m.filename in hidden else 'Ausblenden' }}">{{ '🚫' if m.filename in hidden else '👁️' }}</button>
+            <button class="act-btn" onclick="openSchedule('{{ m.filename }}')" title="Zeitplan / Ablaufdatum">⏰</button>
+            {% if m.type == "text" %}
+            <button class="act-btn" onclick="openTextSlideModal('{{ m.filename }}')" title="Text bearbeiten">✏️</button>
+            {% endif %}
+            <span class="name" title="{{ m.filename }}">{{ m.text if m.type=="text" else m.filename }}</span>
+            <button class="act-btn" onclick="del('{{ m.filename }}',this)" title="Löschen">✕</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="drag-hint">↕ Medien per Drag & Drop sortieren (Nummer = Wiedergabe-Reihenfolge) &nbsp;|&nbsp; 👁️ zum Ausblenden &nbsp;|&nbsp; ✕ zum Löschen</div>
+      {% else %}
+      <div class="empty-state">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-9 9"/></svg>
+        <p>Noch keine Medien – zieh Dateien oben rein</p>
+      </div>
+      {% endif %}
+    </div>
+    {% set sec_items = media|selectattr('zone','equalto','secondary')|list %}
+    {% if config.layout and config.layout != 'fullscreen' %}
+    <div class="zone-tray-wrap">
+      <h2>◧ Sekundär-Bereich</h2>
+      <p class="zone-tray-hint">Zieh Medien aus dem Raster oben hierher, damit sie im zweiten Bildschirmbereich laufen. Alles, was hier <strong>nicht</strong> liegt, läuft im Haupt-Bereich.</p>
+      <div class="zone-tray{% if not sec_items %} empty{% endif %}" id="zoneTray">
+        {% for m in sec_items %}
+        <div class="zone-chip" data-filename="{{ m.filename }}">
+          {% if m.type == 'text' %}
+          <div class="zc-swatch" style="background:{{ m.bg_color }};color:{{ m.text_color }}">
+            {% if m.icon %}<span class="zc-icon">{{ m.icon }}</span>{% endif %}
+            <span>{{ m.text }}</span>
+          </div>
+          {% elif m.type == 'video' %}
+          <div class="zc-video-badge">🎬</div>
+          {% else %}
+          <img class="zc-thumb" src="{{ url_for('serve_media', filename=m.filename) }}" loading="lazy">
+          {% endif %}
+          <div class="zc-info">
+            <span class="zc-name" title="{{ m.filename }}">{{ m.text if m.type=='text' else m.filename }}</span>
+            <button class="zc-back" onclick="assignZone('{{ m.filename }}','main')" title="Zurück zu Haupt">↩</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </main>
+  <aside>
+    {% if not config.emergency %}
+    <div class="card" style="border-color:#f3c6c2">
+      <h3><span class="ic">🚨</span> Notfall-Override</h3>
+      <p class="hint" style="margin-bottom:.7rem">Überschreibt sofort ALLES (Playlist, Zeitpläne, Layout) mit einer einzigen Meldung, egal was sonst läuft.</p>
+      <div class="emergency-tabs">
+        <button type="button" class="emg-tab active" data-mode="text" onclick="setEmergencyMode('text')">✍️ Text</button>
+        <button type="button" class="emg-tab" data-mode="image" onclick="setEmergencyMode('image')">🖼️ Eigenes Bild/Video</button>
+      </div>
+      <div id="emgTextPanel">
+        <div class="ts-templates" style="margin-bottom:.6rem">
+          <button type="button" class="ts-tpl" onclick="document.getElementById('emergencyText').value='💧 Wegen Wasserschaden heute geschlossen'">💧 Wasserschaden</button>
+          <button type="button" class="ts-tpl" onclick="document.getElementById('emergencyText').value='🔧 Technische Störung – bitte kurz gedulden'">🔧 Störung</button>
+          <button type="button" class="ts-tpl" onclick="document.getElementById('emergencyText').value='❄️ Wegen Wetter heute geschlossen'">❄️ Wetter</button>
+        </div>
+        <textarea id="emergencyText" maxlength="200" placeholder="z. B. Wegen Wasserschaden heute geschlossen" style="width:100%;padding:.6rem .7rem;border:1.5px solid var(--line);border-radius:8px;font-size:.85rem;font-family:var(--font);resize:vertical;min-height:60px;background:var(--paper)"></textarea>
+        <button onclick="activateEmergency()" class="btn" style="background:#dc2626;margin-top:.6rem;width:100%">🚨 Sofort aktivieren</button>
+      </div>
+      <div id="emgImagePanel" style="display:none">
+        <p class="hint" style="margin-bottom:.6rem">Eigenes Motiv (z. B. in Canva gestaltet) hochladen und sofort als Vollbild-Notfallmeldung anzeigen. Landet danach in deiner Medien-Bibliothek, läuft aber nicht in der normalen Playlist mit.</p>
+        <input type="file" id="emergencyFileInput" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.mp4,.webm,.mov" style="display:none">
+        <button type="button" onclick="document.getElementById('emergencyFileInput').click()" class="btn" style="width:100%;margin-bottom:.7rem">📤 Neu hochladen & sofort aktivieren</button>
+        <label class="field-label">Oder bereits vorhandenes Medium</label>
+        <select id="emergencyImageSelect" style="width:100%;padding:.5rem .7rem;border:1.5px solid var(--line);border-radius:8px;font-size:.85rem;background:var(--paper);font-family:var(--font)">
+          <option value="">– auswählen –</option>
+          {% for m in media %}{% if m.type in ('image','video') %}<option value="{{ m.filename }}">{{ m.filename }}</option>{% endif %}{% endfor %}
+        </select>
+        <button onclick="activateEmergencyMedia()" class="btn" style="background:#dc2626;margin-top:.6rem;width:100%">🚨 Sofort aktivieren</button>
+      </div>
+    </div>
+    {% endif %}
+    <div class="card">
+      <h3><span class="ic">📺</span> Player-URL</h3>
+      <div class="player-url" onclick="copyUrl('{{ player_url }}')">{{ player_url }}</div>
+      <p style="font-size:.74rem;color:var(--ink-faint);margin-top:.4rem">📋 Klick zum Kopieren</p>
+      <div class="status-line" id="playerStatus"><span class="status-dot"></span><span>Status wird geprüft…</span></div>
+    </div>
+    <div class="card">
+      <h3><span class="ic">⚙️</span> Wiedergabe</h3>
+      <div class="setting-row"><label>Anzeigedauer (Sek.)</label><input type="number" id="duration" value="{{ config.display_duration }}" min="1" max="3600"></div>
+      <div class="setting-row"><label>Übergang</label><select id="transition"><option value="fade"{% if config.transition=="fade" %} selected{% endif %}>Fade</option><option value="slide"{% if config.transition=="slide" %} selected{% endif %}>Slide</option><option value="none"{% if config.transition=="none" %} selected{% endif %}>Keiner</option></select></div>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="shuffle"{% if config.shuffle %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Zufallswiedergabe</span></label>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="showClock"{% if config.show_clock %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Uhr anzeigen</span></label>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="showFilename"{% if config.show_filename %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Dateiname anzeigen</span></label>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="kenBurns"{% if config.ken_burns %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Ken-Burns-Effekt</span></label>
+      <div style="margin-top:1.1rem"><button onclick="saveSettings()" class="btn btn-accent">💾 Speichern</button></div>
+    </div>
+    <div class="card">
+      <h3><span class="ic">🖥️</span> Layout</h3>
+      <div class="layout-grid" id="layoutGrid">
+        <div class="layout-option{% if not config.layout or config.layout=='fullscreen' %} active{% endif %}" onclick="setLayout('fullscreen')">
+          <div class="diagram"><div class="z z-main" style="width:100%"></div></div>
+          <span>Vollbild</span>
+        </div>
+        <div class="layout-option{% if config.layout=='main_ticker' %} active{% endif %}" onclick="setLayout('main_ticker')">
+          <div class="diagram" style="flex-direction:column"><div class="z z-main" style="height:74%"></div><div class="z" style="height:26%"></div></div>
+          <span>Haupt + Ticker</span>
+        </div>
+        <div class="layout-option{% if config.layout=='main_sidebar' %} active{% endif %}" onclick="setLayout('main_sidebar')">
+          <div class="diagram"><div class="z z-main" style="width:70%"></div><div class="z" style="width:30%"></div></div>
+          <span>Haupt + Seite</span>
+        </div>
+        <div class="layout-option{% if config.layout=='split_2up' %} active{% endif %}" onclick="setLayout('split_2up')">
+          <div class="diagram"><div class="z z-main" style="width:50%"></div><div class="z" style="width:50%"></div></div>
+          <span>2er-Split</span>
+        </div>
+      </div>
+      <p class="hint">Bei Split-Layouts erscheint unten im Medien-Bereich ein Feld – zieh Medien einfach hinein, damit sie im zweiten Bildschirmbereich laufen.</p>
+    </div>
+    <div class="card">
+      <h3><span class="ic">🎨</span> Player-Hintergrund</h3>
+      <div class="setting-row"><label>{{ 'Haupt-Hintergrundfarbe' if config.layout and config.layout != 'fullscreen' else 'Farbe' }}</label><input type="color" id="bgColor" value="{{ config.background_color or '#000000' }}"></div>
+      <div class="setting-row"><label>Hintergrundbild</label><select id="bgImage"><option value="">– Kein Bild –</option>{% for m in media %}{% if m.type=="image" %}<option value="{{ m.filename }}"{% if config.background_image==m.filename %} selected{% endif %}>{{ m.filename }}</option>{% endif %}{% endfor %}</select></div>
+      {% if config.layout and config.layout != 'fullscreen' %}
+      <div class="setting-row"><label>Sekundär-Hintergrundfarbe</label><input type="color" id="bgColorSecondary" value="{{ config.secondary_background_color or '#000000' }}"></div>
+      {% endif %}
+      <div class="btn-row"><button onclick="saveBg()" class="btn btn-accent">💾 Speichern</button><button onclick="resetBg()" class="btn" style="background:var(--ink-faint)">Zurücksetzen</button></div>
+    </div>
+    <div class="card">
+      <h3><span class="ic">🕐</span> Öffnungszeiten</h3>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="ohEnabled"{% if config.opening_hours.enabled %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Widget aktivieren</span></label>
+      <div class="setting-row" style="margin-top:.5rem">
+        <label>Anzeige als</label>
+        <select id="ohDisplayMode">
+          <option value="banner"{% if oh_display_mode != 'slide' and oh_display_mode != 'off' %} selected{% endif %}>📍 Banner (immer sichtbar, unten)</option>
+          <option value="slide"{% if oh_display_mode == 'slide' %} selected{% endif %}>🔄 Rotierendes Element (wie ein Slide)</option>
+          <option value="off"{% if oh_display_mode == 'off' %} selected{% endif %}>🚫 Nicht anzeigen (Zeiten trotzdem gespeichert)</option>
+        </select>
+      </div>
+      <div id="ohDays" style="margin-top:.5rem">
+        {% for d in oh_days %}
+        <div class="oh-day-row" data-day="{{ d.idx }}" style="display:flex;align-items:center;gap:.4rem;margin-bottom:.4rem">
+          <span style="width:1.6rem;font-size:.78rem;font-weight:600;color:var(--ink-soft);flex-shrink:0">{{ d.label }}</span>
+          <input type="time" class="oh-open" value="{{ d.open }}"{% if d.closed %} disabled{% endif %} style="flex:1;min-width:0;padding:.3rem .4rem;border:1.5px solid var(--line);border-radius:6px;font-size:.76rem;background:var(--paper);font-family:var(--font)">
+          <span style="color:var(--ink-faint);font-size:.76rem">–</span>
+          <input type="time" class="oh-close" value="{{ d.close }}"{% if d.closed %} disabled{% endif %} style="flex:1;min-width:0;padding:.3rem .4rem;border:1.5px solid var(--line);border-radius:6px;font-size:.76rem;background:var(--paper);font-family:var(--font)">
+          <label style="display:flex;align-items:center;gap:.2rem;font-size:.7rem;color:var(--ink-faint);white-space:nowrap;flex-shrink:0"><input type="checkbox" class="oh-closed"{% if d.closed %} checked{% endif %} onchange="toggleOhRow(this)"> zu</label>
+        </div>
+        {% endfor %}
+      </div>
+      <div id="ohPreview" style="font-size:.76rem;color:var(--ink-soft);background:var(--paper);border-radius:6px;padding:.5rem .7rem;margin-top:.4rem"></div>
+      <div id="serverTimeInfo" style="font-size:.72rem;color:var(--ink-faint);margin-top:.4rem">🕐 Server-Zeit: <span id="serverTimeValue">–</span> <span style="cursor:help" title="Stimmt diese Uhrzeit nicht mit deiner tatsächlichen Ortszeit überein, rechnet das Widget falsch. Bei Proxmox-LXC-Containern hilft: pct set &lt;ID&gt; --timezone host">ⓘ stimmt das mit deiner Uhr überein?</span></div>
+      <button onclick="saveOpeningHours()" class="btn btn-accent" style="margin-top:.5rem;width:100%">💾 Speichern</button>
+    </div>
+    <div class="card">
+      <h3><span class="ic">🔑</span> Passwort ändern</h3>
+      <div class="setting-row"><label>Neues Passwort (min. 8 Zeichen)</label><div class="pw-row"><input type="password" id="adminPassword" placeholder="••••••"><button onclick="changePw()" class="btn">Speichern</button></div><div class="pw-msg" id="pwMsg"></div></div>
+    </div>
+  </aside>
+</div>
+
+<!-- Text-Slide Modal -->
+<div class="modal-overlay" id="textSlideModal">
+  <div class="modal">
+    <h3 id="tsModalTitle">✍️ Text-Slide erstellen</h3>
+    <input type="hidden" id="tsEditId" value="">
+    <div class="ts-templates">
+      <button type="button" class="ts-tpl" onclick="applyTemplate('🚫','Heute geschlossen','#dc2626')">🚫 Geschlossen</button>
+      <button type="button" class="ts-tpl" onclick="applyTemplate('🔙','Bin gleich zurück','#e2a13b')">🔙 Gleich zurück</button>
+      <button type="button" class="ts-tpl" onclick="applyTemplate('🎉','Sonderangebot – fragt uns!','#7c3aed')">🎉 Angebot</button>
+      <button type="button" class="ts-tpl" onclick="applyTemplate('🎄','Feiertagsöffnungszeiten beachten','#0f766e')">🎄 Feiertage</button>
+    </div>
+    <label class="field-label">Text (max. 280 Zeichen)</label>
+    <textarea id="tsText" maxlength="280" placeholder="z. B. Heute geschlossen – Inventur"></textarea>
+    <div class="row2">
+      <div><label class="field-label">Hintergrundfarbe</label><input type="color" id="tsBg" value="#111827" style="width:100%;height:38px;border:1.5px solid var(--line);border-radius:8px;padding:2px;cursor:pointer"></div>
+      <div><label class="field-label">Textfarbe</label><input type="color" id="tsColor" value="#ffffff" style="width:100%;height:38px;border:1.5px solid var(--line);border-radius:8px;padding:2px;cursor:pointer"></div>
+    </div>
+    <label class="field-label">Icon / Emoji (optional)</label>
+    <input type="text" id="tsIcon" maxlength="8" placeholder="z. B. 🚫 oder ☕">
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal('textSlideModal')">Abbrechen</button>
+      <button class="btn btn-accent" onclick="submitTextSlide()">💾 Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- Schedule Modal -->
+<div class="modal-overlay" id="scheduleModal">
+  <div class="modal">
+    <h3>⏰ Zeitplan & Ablauf</h3>
+    <input type="hidden" id="schKey" value="">
+    <label class="field-label">Bereich (nur bei Split-Layouts relevant)</label>
+    <select id="schZone"><option value="main">Haupt</option><option value="secondary">Sekundär</option></select>
+    <label class="field-label">Wochentage (leer = jeden Tag)</label>
+    <div class="weekdays">
+      <label>Mo<input type="checkbox" class="wd" value="0"></label>
+      <label>Di<input type="checkbox" class="wd" value="1"></label>
+      <label>Mi<input type="checkbox" class="wd" value="2"></label>
+      <label>Do<input type="checkbox" class="wd" value="3"></label>
+      <label>Fr<input type="checkbox" class="wd" value="4"></label>
+      <label>Sa<input type="checkbox" class="wd" value="5"></label>
+      <label>So<input type="checkbox" class="wd" value="6"></label>
+    </div>
+    <div class="row2">
+      <div><label class="field-label">Von</label><input type="time" id="schStart"></div>
+      <div><label class="field-label">Bis</label><input type="time" id="schEnd"></div>
+    </div>
+    <div class="hint">Beide Uhrzeiten leer lassen = ganztägig</div>
+    <label class="field-label">Ablaufdatum (optional)</label>
+    <input type="date" id="schExpires">
+    <div class="hint">Danach wird das Element automatisch aus der Wiedergabe genommen (bleibt aber in der Verwaltung sichtbar)</div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" onclick="clearSchedule()">🗑️ Entfernen</button>
+      <button class="btn btn-cancel" onclick="closeModal('scheduleModal')">Abbrechen</button>
+      <button class="btn btn-accent" onclick="saveSchedule()">💾 Speichern</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ITEM_SCHEDULES = {{ config.item_schedule | tojson }};
+const TEXT_SLIDES = {{ config.text_slides | tojson }};
+const ITEM_ZONES = {{ config.item_zone | tojson }};
+</script>
+
+<script>
+"use strict";const BASE=location.origin;let dragSrc=null,dragSrcFilename=null;
+
+// Upload
+const uz=document.getElementById("uploadZone"),fi=document.getElementById("fileInput");
+uz.addEventListener("click",()=>fi.click());
+uz.addEventListener("dragover",e=>{e.preventDefault();uz.classList.add("dragover")});
+uz.addEventListener("dragleave",()=>uz.classList.remove("dragover"));
+uz.addEventListener("drop",e=>{e.preventDefault();uz.classList.remove("dragover");up(e.dataTransfer.files)});
+fi.addEventListener("change",()=>{up(fi.files);fi.value=""});
+async function up(fs){const fd=new FormData();for(const f of fs)fd.append("file",f);try{const r=await fetch(BASE+"/api/upload",{method:"POST",body:fd,credentials:"include"});if(r.status===401){t("❌ Sitzung abgelaufen – bitte neu einloggen",1);setTimeout(()=>location.href="/admin/login",1500);return}const d=await r.json();let any=false;if(d.files&&d.files.length){t("✅ "+d.files.length+" Datei(en) hochgeladen");any=true}if(d.errors&&d.errors.length){t("⚠️ "+d.errors.join(" · "),1);any=true}if(!any)t("❌ Keine Datei hochgeladen",1);if(d.files&&d.files.length)setTimeout(()=>location.reload(),1400)}catch(e){t("❌ Verbindung",1)}}
+
+// Delete
+async function del(name,btn){if(!confirm(name+" wirklich löschen?"))return;btn.disabled=true;try{const r=await fetch(BASE+"/api/media/"+name,{method:"DELETE",credentials:"include"});if(r.status===401){t("❌ Sitzung abgelaufen – bitte neu einloggen",1);setTimeout(()=>location.href="/admin/login",1500);return}const d=await r.json();if(d.status==="ok"){t("🗑️ Gelöscht");btn.closest(".media-item").remove();const c=document.getElementById("mediaGrid");if(c&&!c.children.length)location.reload()}else t("❌ Fehler",1)}catch(e){t("❌ Verbindung",1)}}
+
+// Toggle hide
+async function toggleHide(name){try{const r=await fetch(BASE+"/api/playlist",{credentials:"include"}),cfg=await r.json();let h=cfg.hidden_items||[];h=h.includes(name)?h.filter(x=>x!==name):h.concat(name);const r2=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({hidden_items:h})});const d=await r2.json();if(d.status==="ok"){t(h.includes(name)?"🚫 Ausgeblendet":"👁️ Eingeblendet");location.reload()}else t("❌ Fehler",1)}catch(e){t("❌ Verbindung",1)}}
+
+// Drag & Drop
+document.querySelectorAll(".media-item").forEach(it=>{
+  it.addEventListener("dragstart",e=>{dragSrc=it.dataset.index;dragSrcFilename=it.dataset.filename;e.dataTransfer.effectAllowed="move";setTimeout(()=>it.classList.add("dragging"),10)});
+  it.addEventListener("dragenter",e=>{e.preventDefault();if(dragSrc!==it.dataset.index)it.classList.add("drag-over")});
+  it.addEventListener("dragover",e=>{e.preventDefault();e.dataTransfer.dropEffect="move"});
+  it.addEventListener("dragleave",()=>it.classList.remove("drag-over"));
+  it.addEventListener("drop",e=>{e.preventDefault();it.classList.remove("drag-over");const from=dragSrc,to=it.dataset.index;if(from!==null&&from!==to)reorder(from,to);dragSrc=null});
+  it.addEventListener("dragend",()=>document.querySelectorAll(".media-item").forEach(el=>el.classList.remove("dragging","drag-over")));
+});
+async function reorder(from,to){const names=[...document.querySelectorAll(".media-item")].map(el=>el.dataset.filename);const[m]=names.splice(from,1);names.splice(to,0,m);try{const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({playlist:names})});if((await r.json()).status==="ok"){t("↕ Gespeichert");location.reload()}else t("❌ Fehler",1)}catch(e){t("❌ Verbindung",1)}}
+
+// Bereichs-Zuweisung per Drag&Drop (Split-Layouts)
+const zoneTray=document.getElementById("zoneTray");
+if(zoneTray){
+  zoneTray.addEventListener("dragover",e=>{e.preventDefault();zoneTray.classList.add("drag-target")});
+  zoneTray.addEventListener("dragleave",()=>zoneTray.classList.remove("drag-target"));
+  zoneTray.addEventListener("drop",e=>{e.preventDefault();zoneTray.classList.remove("drag-target");if(dragSrcFilename)assignZone(dragSrcFilename,"secondary")});
+}
+async function assignZone(filename,zone){
+  try{
+    const r=await fetch(BASE+"/api/zone/"+encodeURIComponent(filename),{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({zone})});
+    const d=await r.json();
+    if(d.status==="ok"){t(zone==="secondary"?"◧ In Sekundär-Bereich verschoben":"↩ Zurück zu Haupt");setTimeout(()=>location.reload(),700)}
+    else t("❌ "+(d.message||"Fehler"),1);
+  }catch(e){t("❌ Verbindung",1)}
+}
+
+// Settings
+async function saveSettings(){try{const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({display_duration:+document.getElementById("duration").value||8,transition:document.getElementById("transition").value,shuffle:document.getElementById("shuffle").checked,show_clock:document.getElementById("showClock").checked,show_filename:document.getElementById("showFilename").checked,ken_burns:document.getElementById("kenBurns").checked})});t((await r.json()).status==="ok"?"💾 Gespeichert":"❌ Fehler")}catch(e){t("❌ Verbindung",1)}}
+
+// Layout
+async function setLayout(layout){try{const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({layout})});if((await r.json()).status==="ok"){t("🖥️ Layout gespeichert");location.reload()}else t("❌ Fehler",1)}catch(e){t("❌ Verbindung",1)}}
+
+// Text-Slide Modal
+function applyTemplate(icon,text,bg){
+  document.getElementById("tsIcon").value=icon;
+  document.getElementById("tsText").value=text;
+  document.getElementById("tsBg").value=bg;
+  document.getElementById("tsColor").value="#ffffff";
+}
+function openTextSlideModal(editId){
+  const m=document.getElementById("textSlideModal");
+  document.getElementById("tsEditId").value=editId||"";
+  if(editId&&TEXT_SLIDES[editId]){
+    const s=TEXT_SLIDES[editId];
+    document.getElementById("tsModalTitle").textContent="✏️ Text-Slide bearbeiten";
+    document.getElementById("tsText").value=s.text||"";
+    document.getElementById("tsBg").value=s.bg_color||"#111827";
+    document.getElementById("tsColor").value=s.text_color||"#ffffff";
+    document.getElementById("tsIcon").value=s.icon||"";
+  }else{
+    document.getElementById("tsModalTitle").textContent="✍️ Text-Slide erstellen";
+    document.getElementById("tsText").value="";document.getElementById("tsBg").value="#111827";
+    document.getElementById("tsColor").value="#ffffff";document.getElementById("tsIcon").value="";
+  }
+  m.classList.add("show");
+}
+async function submitTextSlide(){
+  const text=document.getElementById("tsText").value.trim();
+  if(!text){t("❌ Text darf nicht leer sein",1);return}
+  const editId=document.getElementById("tsEditId").value;
+  const body={text,bg_color:document.getElementById("tsBg").value,text_color:document.getElementById("tsColor").value,icon:document.getElementById("tsIcon").value};
+  try{
+    const url=editId?BASE+"/api/text-slide/"+editId:BASE+"/api/text-slide";
+    const r=await fetch(url,{method:editId?"PUT":"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify(body)});
+    const d=await r.json();
+    if(d.status==="ok"){t(editId?"✏️ Aktualisiert":"✅ Text-Slide erstellt");closeModal("textSlideModal");setTimeout(()=>location.reload(),900)}
+    else t("❌ "+(d.message||"Fehler"),1);
+  }catch(e){t("❌ Verbindung",1)}
+}
+
+// Schedule Modal
+function openSchedule(key){
+  document.getElementById("schKey").value=key;
+  document.querySelectorAll(".wd").forEach(cb=>cb.checked=false);
+  document.getElementById("schStart").value="";document.getElementById("schEnd").value="";document.getElementById("schExpires").value="";
+  document.getElementById("schZone").value=ITEM_ZONES[key]||"main";
+  const rule=ITEM_SCHEDULES[key];
+  if(rule){
+    if(rule.days)document.querySelectorAll(".wd").forEach(cb=>{if(rule.days.includes(+cb.value))cb.checked=true});
+    if(rule.start)document.getElementById("schStart").value=rule.start;
+    if(rule.end)document.getElementById("schEnd").value=rule.end;
+    if(rule.expires)document.getElementById("schExpires").value=rule.expires;
+  }
+  document.getElementById("scheduleModal").classList.add("show");
+}
+async function saveSchedule(){
+  const key=document.getElementById("schKey").value;
+  const days=[...document.querySelectorAll(".wd:checked")].map(cb=>+cb.value);
+  const body={zone:document.getElementById("schZone").value};
+  if(days.length)body.days=days;
+  const start=document.getElementById("schStart").value,end=document.getElementById("schEnd").value;
+  if(start&&end){body.start=start;body.end=end}
+  const expires=document.getElementById("schExpires").value;
+  if(expires)body.expires=expires;
+  try{
+    const r=await fetch(BASE+"/api/schedule/"+key,{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify(body)});
+    const d=await r.json();
+    if(d.status==="ok"){t("⏰ Zeitplan gespeichert");closeModal("scheduleModal");setTimeout(()=>location.reload(),900)}
+    else t("❌ "+(d.message||"Fehler"),1);
+  }catch(e){t("❌ Verbindung",1)}
+}
+async function clearSchedule(){
+  const key=document.getElementById("schKey").value;
+  try{
+    const r=await fetch(BASE+"/api/schedule/"+key,{method:"DELETE",credentials:"include"});
+    const d=await r.json();
+    if(d.status==="ok"){t("🗑️ Zeitplan entfernt");closeModal("scheduleModal");setTimeout(()=>location.reload(),900)}
+    else t("❌ Fehler",1);
+  }catch(e){t("❌ Verbindung",1)}
+}
+function closeModal(id){document.getElementById(id).classList.remove("show")}
+document.querySelectorAll(".modal-overlay").forEach(ov=>ov.addEventListener("click",e=>{if(e.target===ov)ov.classList.remove("show")}));
+
+// Background
+async function saveBg(){try{const secEl=document.getElementById("bgColorSecondary");const body={background_color:document.getElementById("bgColor").value,background_image:document.getElementById("bgImage").value};if(secEl)body.secondary_background_color=secEl.value;const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify(body)});t((await r.json()).status==="ok"?"🎨 Gespeichert":"❌ Fehler")}catch(e){t("❌ Verbindung",1)}}
+async function resetBg(){document.getElementById("bgColor").value="#000000";document.getElementById("bgImage").value="";const secEl=document.getElementById("bgColorSecondary");if(secEl)secEl.value="#000000";await saveBg();t("🎨 Zurückgesetzt")}
+
+// Password
+async function changePw(){const pw=document.getElementById("adminPassword").value,m=document.getElementById("pwMsg");if(pw.length<8){m.textContent="❌ Min. 8 Zeichen";m.style.color="var(--danger)";return}try{const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({admin_password:pw})}),d=await r.json();if(d.status==="ok"){m.innerHTML="✅ Geändert";m.style.color="var(--success)";document.getElementById("adminPassword").value="";setTimeout(()=>location.reload(),1000)}else{m.innerHTML="❌ "+(d.message||"Fehler");m.style.color="var(--danger)"}}catch(e){m.innerHTML="❌ Verbindung";m.style.color="var(--danger)"}}
+
+// Copy URL
+function copyUrl(u){navigator.clipboard.writeText(u).then(()=>t("📋 Kopiert"))}
+
+// Notfall-Override
+function setEmergencyMode(mode){
+  document.querySelectorAll(".emg-tab").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+  document.getElementById("emgTextPanel").style.display=mode==="text"?"":"none";
+  document.getElementById("emgImagePanel").style.display=mode==="image"?"":"none";
+}
+async function activateEmergency(){
+  const text=document.getElementById("emergencyText").value.trim();
+  if(!text){t("❌ Text darf nicht leer sein",1);return}
+  if(!confirm("Notfallmeldung JETZT auf dem Player anzeigen? Überschreibt die normale Wiedergabe komplett, bis du sie wieder beendest."))return;
+  try{
+    const r=await fetch(BASE+"/api/emergency",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({text})});
+    const d=await r.json();
+    if(d.status==="ok"){t("🚨 Notfallmeldung aktiv");setTimeout(()=>location.reload(),500)}
+    else t("❌ "+(d.message||"Fehler"),1);
+  }catch(e){t("❌ Verbindung",1)}
+}
+async function activateEmergencyMediaByName(name){
+  if(!confirm("Notfallmeldung JETZT auf dem Player anzeigen? Überschreibt die normale Wiedergabe komplett, bis du sie wieder beendest."))return;
+  try{
+    const r=await fetch(BASE+"/api/emergency",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({media:name})});
+    const d=await r.json();
+    if(d.status==="ok"){t("🚨 Notfallmeldung aktiv");setTimeout(()=>location.reload(),500)}
+    else t("❌ "+(d.message||"Fehler"),1);
+  }catch(e){t("❌ Verbindung",1)}
+}
+async function activateEmergencyMedia(){
+  const name=document.getElementById("emergencyImageSelect").value;
+  if(!name){t("❌ Bitte ein Medium wählen",1);return}
+  await activateEmergencyMediaByName(name);
+}
+document.getElementById("emergencyFileInput")?.addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const fd=new FormData();fd.append("file",f);fd.append("skip_playlist","1");
+  try{
+    const r=await fetch(BASE+"/api/upload",{method:"POST",body:fd,credentials:"include"});
+    const d=await r.json();
+    if(d.files&&d.files.length){await activateEmergencyMediaByName(d.files[0])}
+    else{t("❌ "+(d.errors?d.errors.join(", "):"Upload fehlgeschlagen"),1)}
+  }catch(err){t("❌ Verbindung",1)}
+});
+async function endEmergency(){
+  try{
+    const r=await fetch(BASE+"/api/emergency",{method:"DELETE",credentials:"include"});
+    if((await r.json()).status==="ok"){t("✅ Normale Wiedergabe läuft wieder");setTimeout(()=>location.reload(),500)}
+    else t("❌ Fehler",1);
+  }catch(e){t("❌ Verbindung",1)}
+}
+
+// Öffnungszeiten
+function toggleOhRow(cb){
+  const row=cb.closest(".oh-day-row");
+  row.querySelector(".oh-open").disabled=cb.checked;
+  row.querySelector(".oh-close").disabled=cb.checked;
+  updateHoursPreview();
+}
+function getOhDay(idx){
+  const row=document.querySelector('.oh-day-row[data-day="'+idx+'"]');
+  if(!row||row.querySelector(".oh-closed").checked)return null;
+  const open=row.querySelector(".oh-open").value,close=row.querySelector(".oh-close").value;
+  return(open&&close)?{open,close}:null;
+}
+function toMin(s){const[h,m]=s.split(":").map(Number);return h*60+m}
+function computeHoursPreview(){
+  // Spiegelt compute_hours_status() aus app.py 1:1 (inkl. Mitternacht-Fall), rein clientseitig
+  // für sofortiges Feedback ohne Speichern+Reload.
+  const now=new Date(),t=now.getHours()*60+now.getMinutes();
+  const pyWeekday=(now.getDay()+6)%7; // JS: 0=So..6=Sa -> Python: 0=Mo..6=So
+  const today=getOhDay(pyWeekday);
+  if(today){
+    const o=toMin(today.open),c=toMin(today.close);
+    if(o<=c){if(t>=o&&t<=c)return"✅ Geöffnet bis "+today.close+" Uhr"}
+    else if(t>=o)return"✅ Geöffnet bis "+today.close+" Uhr";
+  }
+  const yesterday=getOhDay((pyWeekday+6)%7);
+  if(yesterday){
+    const o=toMin(yesterday.open),c=toMin(yesterday.close);
+    if(o>c&&t<=c)return"✅ Geöffnet bis "+yesterday.close+" Uhr";
+  }
+  return"🔒 Geschlossen";
+}
+function updateHoursPreview(){
+  const el=document.getElementById("ohPreview");if(!el)return;
+  if(!document.getElementById("ohEnabled").checked){el.textContent="Widget ist deaktiviert";return}
+  const mode=document.getElementById("ohDisplayMode").value;
+  const computed=computeHoursPreview();
+  if(mode==="off"){el.textContent="Wird NICHT angezeigt (Modus: Aus) – würde gerade zeigen: "+computed;return}
+  el.textContent="Vorschau (jetzt): "+computed;
+}
+document.querySelectorAll("#ohDays input,#ohEnabled,#ohDisplayMode").forEach(inp=>inp.addEventListener("input",updateHoursPreview));
+document.getElementById("ohDisplayMode")?.addEventListener("change",updateHoursPreview);
+updateHoursPreview();
+async function saveOpeningHours(){
+  const enabled=document.getElementById("ohEnabled").checked;
+  const hours={};
+  document.querySelectorAll(".oh-day-row").forEach(row=>{
+    const day=row.dataset.day;
+    const closed=row.querySelector(".oh-closed").checked;
+    if(!closed){
+      const open=row.querySelector(".oh-open").value,close=row.querySelector(".oh-close").value;
+      if(open&&close)hours[day]={open,close};
+    }
+  });
+  try{
+    const display_mode=document.getElementById("ohDisplayMode").value;
+    const r=await fetch(BASE+"/api/opening-hours",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({enabled,hours,display_mode})});
+    const d=await r.json();
+    if(d.status==="ok"){t("🕐 Gespeichert");setTimeout(()=>location.reload(),700)}
+    else t("❌ "+(d.message||"Fehler"),1);
+  }catch(e){t("❌ Verbindung",1)}
+}
+
+// Player-Status ("zuletzt online") -- pollt selbst, kein Seiten-Reload nötig
+async function pollPlayerStatus(){
+  const el=document.getElementById("playerStatus");
+  try{
+    const r=await fetch(BASE+"/api/status",{credentials:"include"});
+    const d=await r.json();
+    const stv=document.getElementById("serverTimeValue");if(stv)stv.textContent=d.server_time||"–";
+    if(!el)return;
+    const dot=el.querySelector(".status-dot"),label=el.querySelector("span:last-child");
+    if(d.seconds_ago===null){dot.className="status-dot";label.textContent="Player war noch nie online"}
+    else if(d.seconds_ago<90){dot.className="status-dot online";label.textContent="Player online · zuletzt gesehen vor "+d.seconds_ago+"s"}
+    else{dot.className="status-dot offline";const m=Math.round(d.seconds_ago/60);label.textContent="Player offline · zuletzt gesehen vor "+(m<1?d.seconds_ago+"s":m+" Min.")}
+  }catch(e){/* still, keine Fehlermeldung noetig fuer einen Hintergrund-Poll */}
+}
+pollPlayerStatus();setInterval(pollPlayerStatus,15000);
+
+// Toast
+function t(txt,err){const d=document.createElement("div");d.className="toast"+(err?" err":"");d.textContent=txt;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
+</script>
+</body>
+</html>
