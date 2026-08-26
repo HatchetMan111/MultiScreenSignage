@@ -2,8 +2,15 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
 <title>Digital Signage</title>
+<link rel="manifest" href="{% if screen_id %}/player/{{ screen_id }}/manifest.webmanifest{% else %}/player/manifest.webmanifest{% endif %}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='icon-192.png') }}">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Signage">
 <style>
 /* ── Reset ── */
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
@@ -65,6 +72,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;
 #hoursBanner.hidden{display:none}
 /* ── Leerer Zustand ── */
 .no-media{color:#555;font-size:1.3rem;font-weight:300;padding:1rem;text-align:center}
+/* ── Kiosk-Overlay: Tap-to-Fullscreen / Hinweis für iOS ── */
+#kioskOverlay{position:fixed;inset:0;background:#000;color:#fff;z-index:9999;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:1.1rem;
+  text-align:center;padding:2.5rem;cursor:pointer;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+#kioskOverlay .ko-icon{font-size:3.2rem}
+#kioskOverlay .ko-title{font-size:1.15rem;font-weight:700}
+#kioskOverlay .ko-hint{font-size:.88rem;opacity:.6;max-width:26rem;line-height:1.5}
 </style>
 </head>
 <body>
@@ -72,6 +86,89 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;
 <div id="clock"></div>
 <div id="filename" class="hidden"></div>
 <div id="hoursBanner" class="hidden"></div>
+<div id="kioskOverlay">
+  <div class="ko-icon">🖥️</div>
+  <div class="ko-title" id="kioskTitle">Tippen für Kiosk-Modus</div>
+  <div class="ko-hint" id="kioskHint">Blendet Adressleiste &amp; Browser-UI aus – bleibt aktiv, bis das Gerät neu startet.</div>
+</div>
+
+<script>
+// ── Kiosk-Modus ohne kostenpflichtige App ──
+// Android/Desktop: Fullscreen-API auf Nutzer-Tap (Browser verlangen dafür
+// zwingend eine Geste - ein automatischer Aufruf ohne Klick wird überall
+// blockiert, das lässt sich mit keinem Trick umgehen).
+// iOS Safari: unterstützt die Fullscreen-API für normale Webseiten gar
+// nicht (nur einzelne <video>-Tags) - dort funktioniert nur "Zum
+// Home-Bildschirm hinzufügen" (nutzt das <link rel="manifest"> oben),
+// danach startet die Seite beim Öffnen vom Homescreen-Icon komplett ohne
+// Browser-Chrome, ganz ohne Fully Kiosk Browser oder ähnliche Kauf-Apps.
+(function(){
+  'use strict';
+  const overlay=document.getElementById('kioskOverlay');
+  const titleEl=document.getElementById('kioskTitle');
+  const hintEl=document.getElementById('kioskHint');
+  const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent) ||
+    (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1); // iPadOS meldet sich als Mac
+  const isStandalone=window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.navigator.standalone===true; // bereits vom Home-Bildschirm gestartet
+
+  function isFullscreen(){
+    return !!(document.fullscreenElement||document.webkitFullscreenElement||
+      document.mozFullScreenElement||document.msFullscreenElement);
+  }
+  function looksFullscreen(){
+    // Erkennt manuelles Browser-Fullscreen (z.B. F11): das ist eine reine
+    // Browser-UI-Aktion, keine von der Seite ausgelöste Fullscreen-API -
+    // dafür feuert kein "fullscreenchange"-Event und document.fullscreenElement
+    // bleibt leer. Heuristik: ohne Adressleiste/Tableiste füllt das Fenster
+    // (fast) die komplette Bildschirmhöhe aus. Kleine Toleranz für
+    // DPI-Skalierung/Notch-Geräte.
+    return screen.height>0 && window.innerHeight >= screen.height-4;
+  }
+  function requestFs(){
+    const el=document.documentElement;
+    const req=el.requestFullscreen||el.webkitRequestFullscreen||el.mozRequestFullScreen||el.msRequestFullscreen;
+    if(!req)return Promise.reject(new Error('nicht unterstützt'));
+    return req.call(el);
+  }
+  function hideOverlay(){overlay.style.display='none'}
+  function showOverlay(){overlay.style.display='flex'}
+
+  if(isStandalone){
+    // Vom Home-Bildschirm gestartet -> bereits chromelos, kein Overlay nötig
+  }else if(isIOS){
+    titleEl.textContent='Für Kiosk-Modus: Zum Home-Bildschirm hinzufügen';
+    hintEl.textContent='Teilen-Symbol ⬆️ antippen → "Zum Home-Bildschirm" → Icon von dort öffnen. iOS erlaubt Vollbild für Webseiten nur auf diesem Weg.';
+    showOverlay();
+    // Auf iOS gibt es keine funktionierende Fullscreen-API - das Overlay
+    // bleibt bewusst stehen (nichts zum Antippen, was etwas bewirken würde).
+  }else{
+    updateOverlay();
+    overlay.addEventListener('click',function(){
+      requestFs().then(hideOverlay).catch(function(){
+        // Fullscreen abgelehnt/nicht unterstützt - Overlay bleibt sichtbar,
+        // Anzeige läuft trotzdem normal weiter (nur ohne ausgeblendete UI).
+      });
+    });
+    function updateOverlay(){
+      if(isFullscreen()||looksFullscreen())hideOverlay();else showOverlay();
+    }
+    document.addEventListener('fullscreenchange',updateOverlay);
+    document.addEventListener('webkitfullscreenchange',updateOverlay);
+    // F11 (natives Browser-Fullscreen) löst kein fullscreenchange-Event aus,
+    // ändert aber die Fenstergröße -> darüber erkennen wir es zusätzlich.
+    window.addEventListener('resize',updateOverlay);
+    // Sicherheitsnetz: falls resize aus irgendeinem Grund nicht feuert
+    // (z.B. F11 direkt beim Laden gedrückt) - für einen 24/7-Kiosk-Screen
+    // ist ein Intervall-Check vernachlässigbar teuer.
+    setInterval(updateOverlay,2000);
+  }
+  // Rechtsklick-/Kontextmenü unterdrücken (verhindert versehentliches
+  // "Seite neu laden"/"Speichern unter" per Long-Press auf Touch-Geräten)
+  document.addEventListener('contextmenu',function(e){e.preventDefault()});
+})();
+</script>
 
 <script>
 const NEXT_URL={% if screen_id %}'/api/player/next/{{ screen_id }}'{% else %}'/api/player/next'{% endif %};

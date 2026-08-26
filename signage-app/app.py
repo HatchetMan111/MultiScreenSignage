@@ -597,6 +597,42 @@ def player_screen(screen_id):
     return render_template("player.html", config=config, screen_id=screen_id)
 
 
+def _build_manifest(screen_id: str | None):
+    """Web-App-Manifest für den Kiosk-Modus: ermöglicht "Zum Home-Bildschirm
+    hinzufügen" mit display:fullscreen - dadurch startet die Seite auf
+    Android UND iOS komplett ohne Browser-UI (Adressleiste etc.), ganz ohne
+    eine kostenpflichtige Kiosk-App wie Fully Kiosk Browser. Pro Screen ein
+    eigenes Manifest, damit start_url/scope auf den richtigen Screen zeigt."""
+    start_url = url_for("player_screen", screen_id=screen_id) if screen_id else url_for("player")
+    manifest = {
+        "name": "Digital Signage Player",
+        "short_name": "Signage",
+        "start_url": start_url,
+        "scope": start_url,
+        "display": "fullscreen",
+        "orientation": "any",
+        "background_color": "#000000",
+        "theme_color": "#000000",
+        "icons": [
+            {"src": url_for("static", filename="icon-192.png"), "sizes": "192x192", "type": "image/png"},
+            {"src": url_for("static", filename="icon-512.png"), "sizes": "512x512", "type": "image/png"},
+        ],
+    }
+    return app.response_class(
+        response=json.dumps(manifest), status=200, mimetype="application/manifest+json"
+    )
+
+
+@app.route("/player/manifest.webmanifest")
+def player_manifest():
+    return _build_manifest(None)
+
+
+@app.route("/player/<screen_id>/manifest.webmanifest")
+def player_manifest_screen(screen_id):
+    return _build_manifest(screen_id)
+
+
 @app.route("/admin/screens")
 @login_required
 def admin_screens():

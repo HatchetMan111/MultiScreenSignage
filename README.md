@@ -41,6 +41,7 @@ Wir helfen dir, deinen Laden mit verschiedenen Lösungen ins 21. Jahrhundert zu 
 | 🟢 **Live-Status** | Admin zeigt, ob der Player gerade online ist, plus Warnhinweis, falls gerade nichts angezeigt wird (z. B. wegen Zeitplan) |
 | 🚨 **Notfall-Override** | Ein Klick überschreibt sofort ALLES mit Text ODER einem eigenen hochgeladenen Bild/Video (z. B. ein in Canva gestaltetes Schild), unabhängig von Playlist/Layout/Zeitplänen – gilt für **alle** Screens gleichzeitig |
 | 🖥️🖥️ **Multi-Screen** | Beliebig viele unabhängige Screens von einem Server aus verwalten – jeder mit eigener Playlist, eigenem Layout, eigenen Wiedergabe-Einstellungen. Medien-Bibliothek, Zeitpläne und Notfall-Alarm bleiben zentral geteilt |
+| 📱 **Kiosk-Modus ohne Zusatz-App** | Adressleiste/Browser-UI komplett ausblenden – per Tap-to-Fullscreen (Android/Desktop) oder "Zum Home-Bildschirm hinzufügen" (iOS/Android). Keine kostenpflichtige Kiosk-App wie Fully Kiosk Browser nötig |
 | 🕐 **Öffnungszeiten-Widget** | Zeigt automatisch "Geöffnet bis X Uhr" bzw. "Geschlossen" – als Banner, rotierendes Element oder ganz deaktiviert |
 | 📋 **Schnellvorlagen** | Vorausgefüllte Text-Slide-Vorlagen für die häufigsten Fälle (geschlossen, gleich zurück, Sonderangebot) |
 | 🖼️ **Automatische Bildkomprimierung** | Zu große Uploads werden automatisch auf eine sinnvolle Auflösung verkleinert (max. 2560px), spart Speicherplatz |
@@ -142,6 +143,12 @@ Dein bisheriger Standard-Screen (`/player`) bleibt dabei unverändert bestehen u
 **Bewusst geteilt über alle Screens hinweg** (nicht pro Screen individuell): Medien-Bibliothek, Zeitpläne (`⏰`), Text-Slides, Öffnungszeiten-Widget und Notfall-Override. Ein Notfall-Alarm erreicht also immer *alle* Bildschirme gleichzeitig.
 
 ### Player (`/player`)
+
+**Kiosk-Modus (Adressleiste ausblenden) – ganz ohne kostenpflichtige App:**
+
+- **Android / Desktop:** Beim ersten Öffnen erscheint kurz "Tippen für Kiosk-Modus" – einmal antippen aktiviert die Fullscreen-API des Browsers, die Adressleiste verschwindet komplett. Bleibt aktiv, bis das Gerät neu startet oder der Browser den Vollbildmodus von sich aus beendet (dann erscheint der Hinweis erneut).
+- **iOS (iPhone/iPad):** Safari erlaubt keine Fullscreen-API für normale Webseiten. Stattdessen: Teilen-Symbol antippen → **"Zum Home-Bildschirm"** → das dort erzeugte Icon öffnen. Die Seite startet dann komplett ohne Browser-Chrome (Web-App-Manifest ist bereits vorbereitet).
+- **Dedizierter Signage-PC/Mini-PC statt Tablet:** Für den wirklich kompromisslosen Fall (z. B. ein am TV angeschlossener Raspberry Pi) lässt sich Chromium direkt mit `--kiosk http://<server>:8080/player` starten – das ist Betriebssystem-Ebene, keine Kauf-App nötig, siehe [Chromium-Kiosk-Flags](https://peter.sh/experiments/chromium-command-line-switches/#kiosk).
 
 - Vollbild-Slideshow mit CSS-Übergängen (Fade / Slide)
 - Videos werden automatisch abgespielt und nahtlos eingebunden
