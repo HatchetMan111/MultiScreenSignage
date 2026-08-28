@@ -42,6 +42,7 @@ Wir helfen dir, deinen Laden mit verschiedenen Lösungen ins 21. Jahrhundert zu 
 | 🚨 **Notfall-Override** | Ein Klick überschreibt sofort ALLES mit Text ODER einem eigenen hochgeladenen Bild/Video (z. B. ein in Canva gestaltetes Schild), unabhängig von Playlist/Layout/Zeitplänen – gilt für **alle** Screens gleichzeitig |
 | 🖥️🖥️ **Multi-Screen** | Beliebig viele unabhängige Screens von einem Server aus verwalten – jeder mit eigener Playlist, eigenem Layout, eigenen Wiedergabe-Einstellungen. Medien-Bibliothek, Zeitpläne und Notfall-Alarm bleiben zentral geteilt |
 | 📱 **Kiosk-Modus ohne Zusatz-App** | Adressleiste/Browser-UI komplett ausblenden – per Tap-to-Fullscreen (Android/Desktop) oder "Zum Home-Bildschirm hinzufügen" (iOS/Android). Keine kostenpflichtige Kiosk-App wie Fully Kiosk Browser nötig |
+| 🧩 **5 optionale Widgets** | Wetter, Countdown, ÖPNV-Abfahrten, QR-Code-Slide, News-Ticker – jedes einzeln über `/admin/widgets` zu- und abschaltbar, siehe eigener Abschnitt unten |
 | 🕐 **Öffnungszeiten-Widget** | Zeigt automatisch "Geöffnet bis X Uhr" bzw. "Geschlossen" – als Banner, rotierendes Element oder ganz deaktiviert |
 | 📋 **Schnellvorlagen** | Vorausgefüllte Text-Slide-Vorlagen für die häufigsten Fälle (geschlossen, gleich zurück, Sonderangebot) |
 | 🖼️ **Automatische Bildkomprimierung** | Zu große Uploads werden automatisch auf eine sinnvolle Auflösung verkleinert (max. 2560px), spart Speicherplatz |
@@ -181,6 +182,20 @@ Dein bisheriger Standard-Screen (`/player`) bleibt dabei unverändert bestehen u
 | `GET` | `/api/player/next/<id>` | Nächste Medien-Items für einen benannten Screen (für Player-JS) |
 
 ---
+
+## 🧩 Widgets
+
+Unter **`/admin/widgets`** lassen sich 5 zusätzliche Anzeige-Elemente einzeln aktivieren. Vier davon (Wetter, Countdown, ÖPNV, QR-Code) erscheinen danach als ganz normale Slides in der Medien-Bibliothek und lassen sich wie jedes andere Element in eine Playlist einfügen, zeitplanen oder einem Bereich (Haupt/Sekundär) zuweisen. Der News-Ticker ist die Ausnahme: er läuft permanent als Laufband am unteren Bildrand auf allen Screens, unabhängig von der Playlist.
+
+| Widget | Datenquelle | Hinweise |
+|---|---|---|
+| ☀️ Wetter | [Open-Meteo](https://open-meteo.com/) (kostenlos, kein API-Key) | Koordinaten des Standorts eintragen, aktualisiert intern alle 30 Min. |
+| ⏳ Countdown | – (rein lokal berechnet) | Ziel-Datum/Uhrzeit + Beschriftung frei wählbar |
+| 🚌 ÖPNV-Abfahrten | [transport.rest](https://transport.rest/)-kompatible API | **Wichtig:** Die deutschlandweite Default-API (`v6.db.transport.rest`) weist in ihrer eigenen Dokumentation darauf hin, dass ihr Backend aktuell unzuverlässig sein kann. Falls für deinen Ort keine Abfahrten erscheinen, in den Widget-Einstellungen eine regionale Instanz eintragen (z. B. `v6.vbb.transport.rest` für Berlin/Brandenburg) – such nach "&lt;deine Region&gt; transport.rest". Haltestelle direkt im Admin-Panel per Namenssuche finden. |
+| 📱 QR-Code | – (lokal generiert, Python-Paket `qrcode`) | Link + optionale Beschriftung eintragen, z. B. für Bewertungen, Speisekarte online oder WLAN-Zugang |
+| 📰 News-Ticker | Beliebiger RSS-/Atom-Feed und/oder eigener Text | Laufband unten, Geschwindigkeit einstellbar, läuft auf allen Screens gleichzeitig |
+
+Alle Netzwerk-Abrufe (Wetter/ÖPNV/RSS) sind fehlertolerant: schlägt ein Abruf fehl (z. B. kein Internet, Feed nicht erreichbar), wird der jeweilige Slide für diesen Zyklus einfach übersprungen statt den Player zu blockieren oder abstürzen zu lassen.
 
 ## 🎨 Design-Richtlinien für Inhalte
 

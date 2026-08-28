@@ -15,6 +15,11 @@ import time
 import random
 import secrets
 import threading
+import urllib.request
+import urllib.parse
+import base64
+import io
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from datetime import datetime, date, time as dtime
 from functools import wraps
@@ -35,6 +40,16 @@ VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov"}
 IMAGE_COMPRESS_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}  # .gif bewusst ausgenommen (Animation würde verloren gehen)
 MAX_IMAGE_DIMENSION = 2560  # px, längste Seite - alles darüber wird beim Upload verkleinert
 HOURS_WIDGET_ID = "__hours_widget__"
+WEATHER_WIDGET_ID = "__widget_weather__"
+COUNTDOWN_WIDGET_ID = "__widget_countdown__"
+TRANSIT_WIDGET_ID = "__widget_transit__"
+QR_WIDGET_ID = "__widget_qr__"
+
+try:
+    import qrcode
+    QRCODE_AVAILABLE = True
+except ImportError:
+    QRCODE_AVAILABLE = False
 
 try:
     from PIL import Image
@@ -71,6 +86,36 @@ DEFAULT_CONFIG = {
         "text_color": "#ffffff",
         "closed_text": "Geschlossen",
         "open_prefix": "Geöffnet bis",
+    },
+    "weather_widget": {
+        "enabled": False,
+        "latitude": None, "longitude": None, "location_name": "",
+        "unit": "celsius",  # celsius|fahrenheit
+        "bg_color": "#1d4ed8", "text_color": "#ffffff",
+    },
+    "countdown_widget": {
+        "enabled": False,
+        "target_datetime": "",  # "YYYY-MM-DDTHH:MM"
+        "label": "Noch bis zum großen Tag",
+        "bg_color": "#7c3aed", "text_color": "#ffffff",
+    },
+    "transit_widget": {
+        "enabled": False,
+        "base_url": "https://v6.db.transport.rest",  # regionale Instanz wählbar, s. README
+        "station_id": "", "station_name": "",
+        "max_results": 4,
+        "bg_color": "#0f172a", "text_color": "#ffffff",
+    },
+    "qr_widget": {
+        "enabled": False,
+        "url": "", "label": "",
+        "bg_color": "#111827", "text_color": "#ffffff",
+    },
+    "rss_ticker": {
+        "enabled": False,
+        "feed_url": "", "custom_text": "",
+        "bg_color": "#111827", "text_color": "#ffffff",
+        "speed": 60,  # Sekunden für einen kompletten Durchlauf
     },
     "screens": {},
     # {screen_id: {
@@ -250,6 +295,309 @@ def build_hours_widget_item(config: dict, now: datetime | None = None) -> dict:
     }
 
 
+def _http_get_json(url: str, timeout: int = 6) -> dict | list | None:
+    """Kleiner, abhängigkeitsfreier JSON-GET-Helper (stdlib urllib statt
+    'requests', damit kein zusätzliches Paket für die Widgets nötig ist).
+    Gibt bei jedem Fehler (Netzwerk, Timeout, ungültiges JSON) None zurück -
+    ein einzelner Widget-Ausfall darf niemals den ganzen Player crashen."""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "MultiScreenSignage/1.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print(f"⚠️  HTTP-Abruf fehlgeschlagen ({url}): {e}", file=sys.stderr)
+        return None
+
+
+# ── Wetter-Widget (Open-Meteo, keylos) ──────────────────────────────────
+_weather_cache = {"key": None, "data": None, "fetched_at": 0.0}
+WEATHER_CACHE_TTL = 30 * 60  # 30 Min, wie gewünscht
+
+WEATHER_ICONS = {  # WMO Weather interpretation codes -> Emoji
+    0: "☀️", 1: "🌤️", 2: "⛅", 3: "☁️",
+    45: "🌫️", 48: "🌫️",
+    51: "🌦️", 53: "🌦️", 55: "🌦️", 56: "🌦️", 57: "🌦️",
+    61: "🌧️", 63: "🌧️", 65: "🌧️", 66: "🌧️", 67: "🌧️",
+    71: "🌨️", 73: "🌨️", 75: "🌨️", 77: "🌨️",
+    80: "🌦️", 81: "🌧️", 82: "⛈️",
+    85: "🌨️", 86: "🌨️",
+    95: "⛈️", 96: "⛈️", 99: "⛈️",
+}
+
+
+def fetch_weather(lat: float, lon: float, unit: str) -> dict | None:
+    key = f"{lat}:{lon}:{unit}"
+    now_ts = time.time()
+    if _weather_cache["key"] == key and (now_ts - _weather_cache["fetched_at"]) < WEATHER_CACHE_TTL:
+        return _weather_cache["data"]
+    unit_param = "fahrenheit" if unit == "fahrenheit" else "celsius"
+    url = (
+        "https://api.open-meteo.com/v1/forecast"
+        f"?latitude={lat}&longitude={lon}&current=temperature_2m,weather_code&temperature_unit={unit_param}"
+    )
+    data = _http_get_json(url)
+    current = (data or {}).get("current") if isinstance(data, dict) else None
+    if not current or current.get("temperature_2m") is None:
+        # Fehlgeschlagen - letzten bekannten Stand liefern (kann None sein), statt hart zu scheitern
+        return _weather_cache["data"]
+    result = {
+        "temperature": current.get("temperature_2m"),
+        "icon": WEATHER_ICONS.get(current.get("weather_code"), "🌡️"),
+    }
+    _weather_cache.update({"key": key, "data": result, "fetched_at": now_ts})
+    return result
+
+
+def build_weather_widget_item(config: dict) -> dict | None:
+    w = config.get("weather_widget", {})
+    if not w.get("enabled") or w.get("latitude") is None or w.get("longitude") is None:
+        return None
+    data = fetch_weather(w["latitude"], w["longitude"], w.get("unit", "celsius"))
+    if not data or data.get("temperature") is None:
+        return None
+    unit_symbol = "°F" if w.get("unit") == "fahrenheit" else "°C"
+    loc = (w.get("location_name") or "").strip()
+    text = f"{round(data['temperature'])}{unit_symbol}" + (f"\n{loc}" if loc else "")
+    return {
+        "filename": WEATHER_WIDGET_ID, "type": "text",
+        "text": text, "icon": data["icon"],
+        "bg_color": w.get("bg_color", "#1d4ed8"), "text_color": w.get("text_color", "#ffffff"),
+    }
+
+
+# ── Countdown-Widget (rein lokal berechnet, keine API) ──────────────────
+def build_countdown_widget_item(config: dict, now: datetime | None = None) -> dict | None:
+    c = config.get("countdown_widget", {})
+    if not c.get("enabled") or not c.get("target_datetime"):
+        return None
+    now = now or datetime.now()
+    try:
+        target = datetime.fromisoformat(c["target_datetime"])
+    except ValueError:
+        return None
+    label = c.get("label") or "Noch bis zum großen Tag"
+    delta = target - now
+    total_seconds = delta.total_seconds()
+    if total_seconds <= 0:
+        text = f"{label}\n🎉 Es ist so weit!"
+        icon = "🎉"
+    else:
+        days = int(total_seconds // 86400)
+        hours = int((total_seconds % 86400) // 3600)
+        if days >= 1:
+            value = f"Noch {days} Tag{'e' if days != 1 else ''}"
+        elif hours >= 1:
+            value = f"Noch {hours} Stunde{'n' if hours != 1 else ''}"
+        else:
+            minutes = max(1, int(total_seconds // 60))
+            value = f"Noch {minutes} Minute{'n' if minutes != 1 else ''}"
+        text = f"{label}\n{value}"
+        icon = "⏳"
+    return {
+        "filename": COUNTDOWN_WIDGET_ID, "type": "text",
+        "text": text, "icon": icon,
+        "bg_color": c.get("bg_color", "#7c3aed"), "text_color": c.get("text_color", "#ffffff"),
+    }
+
+
+# ── ÖPNV/Transit-Widget (transport.rest-kompatible API, base_url wählbar) ─
+# Die deutschlandweite v6.db.transport.rest-Instanz weist in ihrer eigenen
+# Dokumentation darauf hin, dass das zugrunde liegende DB-HAFAS-Backend
+# aktuell nicht zuverlässig verfügbar ist. Deshalb ist die API-Basis-URL
+# konfigurierbar - regionale Instanzen (z.B. v6.vbb.transport.rest für
+# Berlin-Brandenburg) folgen demselben Schema und können stattdessen
+# eingetragen werden. Siehe README für Details.
+_transit_cache = {"key": None, "data": None, "fetched_at": 0.0}
+TRANSIT_CACHE_TTL = 60  # Abfahrtszeiten ändern sich schnell, kurze Cache-Zeit
+
+
+def fetch_transit_departures(base_url: str, station_id: str, max_results: int) -> list[dict] | None:
+    key = f"{base_url}:{station_id}:{max_results}"
+    now_ts = time.time()
+    if _transit_cache["key"] == key and (now_ts - _transit_cache["fetched_at"]) < TRANSIT_CACHE_TTL:
+        return _transit_cache["data"]
+    url = f"{base_url.rstrip('/')}/stops/{urllib.parse.quote(station_id)}/departures?results={int(max_results)}&duration=90"
+    data = _http_get_json(url)
+    if data is None:
+        return _transit_cache["data"]
+    # Manche Instanzen liefern eine nackte Liste, andere {"departures":[...]}
+    raw = data if isinstance(data, list) else data.get("departures", [])
+    result = []
+    now_local = datetime.now().astimezone()
+    for dep in raw[:max_results]:
+        when = dep.get("when") or dep.get("plannedWhen")
+        if not when:
+            continue
+        try:
+            dep_time = datetime.fromisoformat(when)
+        except ValueError:
+            continue
+        minutes = round((dep_time - now_local).total_seconds() / 60)
+        if minutes < 0:
+            continue
+        line_name = (dep.get("line") or {}).get("name", "?")
+        direction = dep.get("direction", "")
+        result.append({"line": line_name, "direction": direction, "minutes": minutes})
+    _transit_cache.update({"key": key, "data": result, "fetched_at": now_ts})
+    return result
+
+
+def build_transit_widget_item(config: dict) -> dict | None:
+    t = config.get("transit_widget", {})
+    if not t.get("enabled") or not t.get("station_id"):
+        return None
+    departures = fetch_transit_departures(
+        t.get("base_url") or "https://v6.db.transport.rest", t["station_id"], t.get("max_results", 4)
+    )
+    if not departures:
+        return None
+    lines = [f"{d['line']} → {d['direction']}  ·  {d['minutes']} Min" for d in departures]
+    station = (t.get("station_name") or "").strip()
+    text = (f"{station}\n" if station else "") + "\n".join(lines)
+    return {
+        "filename": TRANSIT_WIDGET_ID, "type": "text",
+        "text": text, "icon": "🚌",
+        "bg_color": t.get("bg_color", "#0f172a"), "text_color": t.get("text_color", "#ffffff"),
+    }
+
+
+def search_transit_stations(base_url: str, query: str) -> list[dict]:
+    """Für die Admin-Oberfläche: Bahnhof/Haltestelle per Namenssuche finden,
+    damit man nicht manuell nach einer Stop-ID suchen muss."""
+    if not query or len(query) < 2:
+        return []
+    url = f"{base_url.rstrip('/')}/locations?query={urllib.parse.quote(query)}&results=6&poi=false&addresses=false"
+    data = _http_get_json(url)
+    if not isinstance(data, list):
+        return []
+    out = []
+    for loc in data:
+        if loc.get("id") and loc.get("name"):
+            out.append({"id": loc["id"], "name": loc["name"]})
+    return out
+
+
+# ── QR-Code-Widget (lokal generiert, kein externer Dienst/keine Netzwerkabhängigkeit) ─
+def build_qr_widget_item(config: dict) -> dict | None:
+    q = config.get("qr_widget", {})
+    if not q.get("enabled") or not q.get("url") or not QRCODE_AVAILABLE:
+        return None
+    try:
+        qr = qrcode.QRCode(border=2, box_size=10)
+        qr.add_data(q["url"])
+        qr.make(fit=True)
+        qr_img = qr.make_image(fill_color="black", back_color="white").convert("RGB")
+
+        label = (q.get("label") or "").strip()
+        pad = 40
+        if label and PIL_AVAILABLE:
+            from PIL import ImageDraw, ImageFont
+            qw, qh = qr_img.size
+            label_h = 70
+            canvas = Image.new("RGB", (qw + pad * 2, qh + pad * 2 + label_h), "white")
+            canvas.paste(qr_img, (pad, pad))
+            draw = ImageDraw.Draw(canvas)
+            try:
+                font = ImageFont.truetype("DejaVuSans-Bold.ttf", 32)
+            except Exception:
+                font = ImageFont.load_default()
+            bbox = draw.textbbox((0, 0), label, font=font)
+            tw = bbox[2] - bbox[0]
+            draw.text(((qw + pad * 2 - tw) / 2, qh + pad * 2 + 12), label, fill="black", font=font)
+            qr_img = canvas
+        else:
+            qw, qh = qr_img.size
+            canvas = Image.new("RGB", (qw + pad * 2, qh + pad * 2), "white") if PIL_AVAILABLE else qr_img
+            if PIL_AVAILABLE:
+                canvas.paste(qr_img, (pad, pad))
+                qr_img = canvas
+
+        buf = io.BytesIO()
+        qr_img.save(buf, format="PNG")
+        data_uri = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception as e:
+        print(f"⚠️  QR-Code-Generierung fehlgeschlagen: {e}", file=sys.stderr)
+        return None
+    return {
+        "filename": QR_WIDGET_ID, "type": "image",
+        "url": data_uri,
+        "filename_label": "📱 QR-Code" + (f": {label}" if label else ""),
+    }
+
+
+# ── RSS-/News-Ticker (persistente Laufschrift, kein Playlist-Slide) ──────
+_rss_cache = {"key": None, "data": None, "fetched_at": 0.0}
+RSS_CACHE_TTL = 10 * 60
+
+
+def fetch_rss_headlines(feed_url: str, max_items: int = 8) -> list[str]:
+    key = feed_url
+    now_ts = time.time()
+    if _rss_cache["key"] == key and (now_ts - _rss_cache["fetched_at"]) < RSS_CACHE_TTL:
+        return _rss_cache["data"] or []
+    try:
+        req = urllib.request.Request(feed_url, headers={"User-Agent": "MultiScreenSignage/1.0"})
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            raw = resp.read()
+        root = ET.fromstring(raw)
+        titles = []
+        for el in root.iter():
+            tag = el.tag.lower()
+            if tag.endswith("title") and el.text and el.text.strip():
+                titles.append(el.text.strip())
+        # Der allererste Titel ist bei RSS 2.0 meist der Feed-Titel selbst
+        # (<channel><title>Mein Blog</title>...), nicht ein Artikel - wenn
+        # mehr als einer gefunden wurde, überspringen wir ihn.
+        if len(titles) > 1:
+            titles = titles[1:]
+        result = titles[:max_items]
+        _rss_cache.update({"key": key, "data": result, "fetched_at": now_ts})
+        return result
+    except Exception as e:
+        print(f"⚠️  RSS-Abruf fehlgeschlagen ({feed_url}): {e}", file=sys.stderr)
+        return _rss_cache["data"] or []
+
+
+def build_rss_ticker(config: dict) -> dict | None:
+    rt = config.get("rss_ticker", {})
+    if not rt.get("enabled"):
+        return None
+    parts = []
+    if rt.get("custom_text", "").strip():
+        parts.append(rt["custom_text"].strip())
+    if rt.get("feed_url", "").strip():
+        parts.extend(fetch_rss_headlines(rt["feed_url"].strip()))
+    if not parts:
+        return None
+    return {
+        "text": "     •     ".join(parts),
+        "speed": rt.get("speed", 60),
+        "bg_color": rt.get("bg_color", "#111827"),
+        "text_color": rt.get("text_color", "#ffffff"),
+    }
+
+
+def valid_pseudo_ids(config: dict) -> set:
+    """Alle aktuell gültigen Nicht-Datei-IDs, die in einer Playlist stehen
+    dürfen: Text-Slides + alle aktiven Slide-Widgets (Öffnungszeiten im
+    Slide-Modus, Wetter, Countdown, Transit, QR). Der RSS-Ticker taucht
+    hier bewusst NICHT auf - er ist kein Playlist-Slide, sondern eine
+    permanente Laufschrift, gesteuert allein über rss_ticker.enabled."""
+    ids = set(config.get("text_slides", {}).keys())
+    oh = config.get("opening_hours", {})
+    if oh.get("enabled") and oh.get("display_mode", "banner") == "slide":
+        ids.add(HOURS_WIDGET_ID)
+    if config.get("weather_widget", {}).get("enabled"):
+        ids.add(WEATHER_WIDGET_ID)
+    if config.get("countdown_widget", {}).get("enabled"):
+        ids.add(COUNTDOWN_WIDGET_ID)
+    if config.get("transit_widget", {}).get("enabled"):
+        ids.add(TRANSIT_WIDGET_ID)
+    if config.get("qr_widget", {}).get("enabled") and config.get("qr_widget", {}).get("url"):
+        ids.add(QR_WIDGET_ID)
+    return ids
+
+
 def maybe_compress_image(filepath: Path) -> None:
     """Verkleinert zu große Bilder beim Upload automatisch (max. 2560px lange
     Seite). GIFs werden bewusst übersprungen, damit Animationen nicht durch
@@ -302,6 +650,10 @@ def get_media_files() -> list[dict]:
     oh_cfg = config.get("opening_hours", {})
     if oh_cfg.get("enabled") and oh_cfg.get("display_mode", "banner") == "slide":
         files.append(build_hours_widget_item(config))
+    for builder in (build_weather_widget_item, build_countdown_widget_item, build_transit_widget_item, build_qr_widget_item):
+        item = builder(config) if builder is not build_countdown_widget_item else builder(config, None)
+        if item:
+            files.append(item)
     by_name = {f["filename"]: f for f in files}
     ordered = []
     for name in playlist:
@@ -633,6 +985,21 @@ def player_manifest_screen(screen_id):
     return _build_manifest(screen_id)
 
 
+@app.route("/admin/widgets")
+@login_required
+def admin_widgets():
+    config = load_config()
+    return render_template(
+        "admin_widgets.html",
+        weather=config.get("weather_widget", DEFAULT_CONFIG["weather_widget"]),
+        countdown=config.get("countdown_widget", DEFAULT_CONFIG["countdown_widget"]),
+        transit=config.get("transit_widget", DEFAULT_CONFIG["transit_widget"]),
+        qr=config.get("qr_widget", DEFAULT_CONFIG["qr_widget"]),
+        rss=config.get("rss_ticker", DEFAULT_CONFIG["rss_ticker"]),
+        qrcode_available=QRCODE_AVAILABLE,
+    )
+
+
 @app.route("/admin/screens")
 @login_required
 def admin_screens():
@@ -715,8 +1082,8 @@ def api_list_media():
 @api_login_required
 def api_delete_media(filename):
     safe = Path(filename).name
-    if safe == HOURS_WIDGET_ID:
-        return jsonify({"status": "error", "message": "Das Öffnungszeiten-Widget lässt sich nur über die Einstellungen deaktivieren, nicht löschen"}), 400
+    if safe in (HOURS_WIDGET_ID, WEATHER_WIDGET_ID, COUNTDOWN_WIDGET_ID, TRANSIT_WIDGET_ID, QR_WIDGET_ID):
+        return jsonify({"status": "error", "message": "Widgets lassen sich nur unter /admin/widgets deaktivieren, nicht löschen"}), 400
     fp = MEDIA_DIR / safe
     is_file = fp.exists() and fp.is_file()
     with config_transaction() as config:
@@ -892,6 +1259,171 @@ def api_set_opening_hours():
     return jsonify({"status": "ok"})
 
 
+def _purge_pseudo_id(config: dict, pid: str) -> None:
+    """Entfernt eine Widget-Pseudo-ID aus der Playlist des Standard-Screens
+    UND aus allen benannten Screens - verhindert liegen gebliebene
+    'Geister-Slides', wenn ein Widget deaktiviert wird (analog zur
+    Aufräum-Logik beim Löschen eines Mediums in api_delete_media)."""
+    config["playlist"] = [f for f in config.get("playlist", []) if f != pid]
+    for s in config.get("screens", {}).values():
+        if pid in s.get("playlist", []):
+            s["playlist"] = [f for f in s["playlist"] if f != pid]
+
+
+@app.route("/api/widgets/weather", methods=["PUT"])
+@api_login_required
+def api_set_weather_widget():
+    data = request.get_json(silent=True) or {}
+    enabled = bool(data.get("enabled"))
+    with config_transaction() as config:
+        config.setdefault("weather_widget", dict(DEFAULT_CONFIG["weather_widget"]))
+        w = config["weather_widget"]
+        w["enabled"] = enabled
+        if "latitude" in data and "longitude" in data:
+            try:
+                w["latitude"] = float(data["latitude"])
+                w["longitude"] = float(data["longitude"])
+            except (TypeError, ValueError):
+                return jsonify({"status": "error", "message": "Ungültige Koordinaten"}), 400
+        if "location_name" in data:
+            w["location_name"] = str(data["location_name"])[:60]
+        if data.get("unit") in ("celsius", "fahrenheit"):
+            w["unit"] = data["unit"]
+        if "bg_color" in data:
+            w["bg_color"] = str(data["bg_color"])[:20]
+        if "text_color" in data:
+            w["text_color"] = str(data["text_color"])[:20]
+        if enabled and w.get("latitude") is not None:
+            if WEATHER_WIDGET_ID not in config["playlist"]:
+                config["playlist"].append(WEATHER_WIDGET_ID)
+        else:
+            _purge_pseudo_id(config, WEATHER_WIDGET_ID)
+    return jsonify({"status": "ok"})
+
+
+@app.route("/api/widgets/countdown", methods=["PUT"])
+@api_login_required
+def api_set_countdown_widget():
+    data = request.get_json(silent=True) or {}
+    enabled = bool(data.get("enabled"))
+    target = data.get("target_datetime", "")
+    if enabled and target:
+        try:
+            datetime.fromisoformat(target)
+        except ValueError:
+            return jsonify({"status": "error", "message": "Ungültiges Datum/Uhrzeit (ISO-Format erwartet)"}), 400
+    with config_transaction() as config:
+        config.setdefault("countdown_widget", dict(DEFAULT_CONFIG["countdown_widget"]))
+        c = config["countdown_widget"]
+        c["enabled"] = enabled
+        if "target_datetime" in data:
+            c["target_datetime"] = target
+        if "label" in data:
+            c["label"] = str(data["label"])[:80]
+        if "bg_color" in data:
+            c["bg_color"] = str(data["bg_color"])[:20]
+        if "text_color" in data:
+            c["text_color"] = str(data["text_color"])[:20]
+        if enabled and c.get("target_datetime"):
+            if COUNTDOWN_WIDGET_ID not in config["playlist"]:
+                config["playlist"].append(COUNTDOWN_WIDGET_ID)
+        else:
+            _purge_pseudo_id(config, COUNTDOWN_WIDGET_ID)
+    return jsonify({"status": "ok"})
+
+
+@app.route("/api/widgets/transit", methods=["PUT"])
+@api_login_required
+def api_set_transit_widget():
+    data = request.get_json(silent=True) or {}
+    enabled = bool(data.get("enabled"))
+    with config_transaction() as config:
+        config.setdefault("transit_widget", dict(DEFAULT_CONFIG["transit_widget"]))
+        t = config["transit_widget"]
+        t["enabled"] = enabled
+        if "base_url" in data and str(data["base_url"]).startswith("https://"):
+            t["base_url"] = str(data["base_url"])[:200].rstrip("/")
+        if "station_id" in data:
+            t["station_id"] = str(data["station_id"])[:60]
+        if "station_name" in data:
+            t["station_name"] = str(data["station_name"])[:80]
+        if "max_results" in data:
+            try:
+                t["max_results"] = max(1, min(8, int(data["max_results"])))
+            except (TypeError, ValueError):
+                pass
+        if "bg_color" in data:
+            t["bg_color"] = str(data["bg_color"])[:20]
+        if "text_color" in data:
+            t["text_color"] = str(data["text_color"])[:20]
+        if enabled and t.get("station_id"):
+            if TRANSIT_WIDGET_ID not in config["playlist"]:
+                config["playlist"].append(TRANSIT_WIDGET_ID)
+        else:
+            _purge_pseudo_id(config, TRANSIT_WIDGET_ID)
+    return jsonify({"status": "ok"})
+
+
+@app.route("/api/widgets/transit/search")
+@api_login_required
+def api_search_transit_stations():
+    query = request.args.get("q", "")
+    base_url = request.args.get("base_url") or "https://v6.db.transport.rest"
+    if not base_url.startswith("https://"):
+        return jsonify({"status": "error", "message": "Ungültige Basis-URL"}), 400
+    results = search_transit_stations(base_url, query)
+    return jsonify({"status": "ok", "results": results})
+
+
+@app.route("/api/widgets/qr", methods=["PUT"])
+@api_login_required
+def api_set_qr_widget():
+    data = request.get_json(silent=True) or {}
+    enabled = bool(data.get("enabled"))
+    with config_transaction() as config:
+        config.setdefault("qr_widget", dict(DEFAULT_CONFIG["qr_widget"]))
+        q = config["qr_widget"]
+        q["enabled"] = enabled
+        if "url" in data:
+            q["url"] = str(data["url"])[:500]
+        if "label" in data:
+            q["label"] = str(data["label"])[:60]
+        if "bg_color" in data:
+            q["bg_color"] = str(data["bg_color"])[:20]
+        if "text_color" in data:
+            q["text_color"] = str(data["text_color"])[:20]
+        if enabled and q.get("url"):
+            if QR_WIDGET_ID not in config["playlist"]:
+                config["playlist"].append(QR_WIDGET_ID)
+        else:
+            _purge_pseudo_id(config, QR_WIDGET_ID)
+    return jsonify({"status": "ok"})
+
+
+@app.route("/api/widgets/rss-ticker", methods=["PUT"])
+@api_login_required
+def api_set_rss_ticker():
+    data = request.get_json(silent=True) or {}
+    with config_transaction() as config:
+        config.setdefault("rss_ticker", dict(DEFAULT_CONFIG["rss_ticker"]))
+        rt = config["rss_ticker"]
+        rt["enabled"] = bool(data.get("enabled"))
+        if "feed_url" in data:
+            rt["feed_url"] = str(data["feed_url"])[:500]
+        if "custom_text" in data:
+            rt["custom_text"] = str(data["custom_text"])[:300]
+        if "speed" in data:
+            try:
+                rt["speed"] = max(15, min(300, int(data["speed"])))
+            except (TypeError, ValueError):
+                pass
+        if "bg_color" in data:
+            rt["bg_color"] = str(data["bg_color"])[:20]
+        if "text_color" in data:
+            rt["text_color"] = str(data["text_color"])[:20]
+    return jsonify({"status": "ok"})
+
+
 @app.route("/api/screens", methods=["GET", "POST"])
 @api_login_required
 def api_screens():
@@ -949,10 +1481,7 @@ def api_screen_detail(screen_id):
             if key not in data:
                 continue
             if key == "playlist":
-                text_ids = set(config.get("text_slides", {}).keys())
-                oh_cfg = config.get("opening_hours", {})
-                if oh_cfg.get("enabled") and oh_cfg.get("display_mode", "banner") == "slide":
-                    text_ids.add(HOURS_WIDGET_ID)
+                text_ids = valid_pseudo_ids(config)
                 target[key] = [f for f in data[key] if (MEDIA_DIR / f).is_file() or f in text_ids]
             elif key == "layout":
                 if data[key] in VALID_LAYOUTS:
@@ -987,7 +1516,7 @@ def api_set_zone(key, screen_id=None):
     if zone not in ("main", "secondary"):
         zone = "main"
     with config_transaction() as config:
-        valid = (MEDIA_DIR / safe).is_file() or safe in config.get("text_slides", {}) or safe == HOURS_WIDGET_ID
+        valid = (MEDIA_DIR / safe).is_file() or safe in valid_pseudo_ids(config)
         if not valid:
             return jsonify({"status": "error", "message": "Element nicht gefunden"}), 404
         target = _screen_target(config, screen_id)
@@ -1034,7 +1563,7 @@ def api_set_schedule(key):
             except ValueError:
                 return jsonify({"status": "error", "message": "Ungültiges Datum (Format YYYY-MM-DD)"}), 400
     with config_transaction() as config:
-        valid = (MEDIA_DIR / safe).is_file() or safe in config.get("text_slides", {}) or safe == HOURS_WIDGET_ID
+        valid = (MEDIA_DIR / safe).is_file() or safe in valid_pseudo_ids(config)
         if not valid:
             return jsonify({"status": "error", "message": "Element nicht gefunden"}), 404
         config.setdefault("item_schedule", {})
@@ -1072,10 +1601,7 @@ def api_playlist():
         for key in ("playlist", "display_duration", "transition", "shuffle", "show_clock", "show_filename", "ken_burns", "layout"):
             if key in data:
                 if key == "playlist":
-                    text_ids = set(config.get("text_slides", {}).keys())
-                    oh_cfg = config.get("opening_hours", {})
-                    if oh_cfg.get("enabled") and oh_cfg.get("display_mode", "banner") == "slide":
-                        text_ids.add(HOURS_WIDGET_ID)
+                    text_ids = valid_pseudo_ids(config)
                     config[key] = [f for f in data[key] if (MEDIA_DIR / f).is_file() or f in text_ids]
                 elif key == "layout":
                     if data[key] in VALID_LAYOUTS:
@@ -1177,12 +1703,30 @@ def api_player_next(screen_id=None):
     if layout not in VALID_LAYOUTS:
         layout = "fullscreen"
     items = []
+    DYNAMIC_WIDGET_BUILDERS = {
+        WEATHER_WIDGET_ID: lambda: build_weather_widget_item(config),
+        COUNTDOWN_WIDGET_ID: lambda: build_countdown_widget_item(config, now),
+        TRANSIT_WIDGET_ID: lambda: build_transit_widget_item(config),
+        QR_WIDGET_ID: lambda: build_qr_widget_item(config),
+    }
     for name in playlist:
         zone = item_zone.get(name, "main") if layout != "fullscreen" else "main"
         if name == HOURS_WIDGET_ID:
             oh_cfg_loop = config.get("opening_hours", {})
             if oh_cfg_loop.get("enabled") and oh_cfg_loop.get("display_mode", "banner") == "slide":
                 widget = build_hours_widget_item(config, now)
+                widget["zone"] = zone
+                items.append(widget)
+            continue
+        if name in DYNAMIC_WIDGET_BUILDERS:
+            # Live-Widgets (Wetter/Countdown/Transit/QR) - werden bei jedem
+            # Request neu berechnet (mit interner Cache-TTL je Widget), damit
+            # z.B. die Wetter-Anzeige nicht erst nach einem Server-Neustart
+            # aktualisiert. Liefert der Builder None (Widget deaktiviert oder
+            # externe API gerade nicht erreichbar), wird der Slide einfach
+            # übersprungen statt die ganze Playlist zu unterbrechen.
+            widget = DYNAMIC_WIDGET_BUILDERS[name]()
+            if widget:
                 widget["zone"] = zone
                 items.append(widget)
             continue
@@ -1229,6 +1773,7 @@ def api_player_next(screen_id=None):
         "secondary_background_color": screen.get("secondary_background_color", "#000000"),
         "ken_burns": screen.get("ken_burns", False),
         "opening_hours_banner": opening_hours_banner,
+        "rss_ticker": build_rss_ticker(config),
     })
 
 

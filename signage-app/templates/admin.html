@@ -189,6 +189,7 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
     <h1>Digital Signage<span class="tag">Admin</span></h1>
   </div>
   <div style="display:flex;align-items:center;gap:.3rem">
+    <a class="logout" href="/admin/widgets">🧩 Widgets</a>
     <a class="logout" href="/admin/screens">🖥️ Screens</a>
     <a class="logout" href="/admin/logout">Abmelden ↦</a>
   </div>
@@ -241,7 +242,7 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
             <span>{{ m.text }}</span>
           </div>
           {% else %}
-          <img class="thumb" src="{{ url_for('serve_media', filename=m.filename) }}" alt="{{ m.filename }}" loading="lazy">
+          <img class="thumb" src="{{ m.url if m.url else url_for('serve_media', filename=m.filename) }}" alt="{{ m.filename }}" loading="lazy">
           {% endif %}
           <div class="info">
             <span class="frame-no">{{ '%02d'|format(loop.index) }}</span>
@@ -250,7 +251,7 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
             {% if m.type == "text" %}
             <button class="act-btn" onclick="openTextSlideModal('{{ m.filename }}')" title="Text bearbeiten">✏️</button>
             {% endif %}
-            <span class="name" title="{{ m.filename }}">{{ m.text if m.type=="text" else m.filename }}</span>
+            <span class="name" title="{{ m.filename }}">{{ m.filename_label or (m.text if m.type=="text" else m.filename) }}</span>
             <button class="act-btn" onclick="del('{{ m.filename }}',this)" title="Löschen">✕</button>
           </div>
         </div>
@@ -280,7 +281,7 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
           {% elif m.type == 'video' %}
           <div class="zc-video-badge">🎬</div>
           {% else %}
-          <img class="zc-thumb" src="{{ url_for('serve_media', filename=m.filename) }}" loading="lazy">
+          <img class="zc-thumb" src="{{ m.url if m.url else url_for('serve_media', filename=m.filename) }}" loading="lazy">
           {% endif %}
           <div class="zc-info">
             <span class="zc-name" title="{{ m.filename }}">{{ m.text if m.type=='text' else m.filename }}</span>
