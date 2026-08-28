@@ -131,6 +131,11 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
 .pw-msg{font-size:.78rem;margin-top:.4rem;min-height:1.2rem;font-weight:600}
 .player-url{background:var(--paper);padding:.7rem .8rem;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:.78rem;word-break:break-all;cursor:pointer;margin-top:.3rem;border:1.5px solid var(--line);transition:all .15s;color:var(--ink-soft)}
 .player-url:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+.pu-row{margin-bottom:.75rem}
+.pu-row:last-child{margin-bottom:0}
+.pu-head{display:flex;align-items:center;gap:.45rem;margin-bottom:.15rem}
+.pu-name{font-size:.83rem;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pu-status{font-size:.68rem;color:var(--ink-faint);font-family:var(--font-mono);white-space:nowrap}
 
 .toast{position:fixed;bottom:2rem;right:2rem;background:var(--ink);color:#fff;padding:.7rem 1.3rem;border-radius:var(--radius-sm);font-size:.85rem;z-index:9999;box-shadow:var(--shadow-lift);animation:slideUp .3s ease}
 .toast.err{background:var(--danger)}
@@ -324,10 +329,10 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
     </div>
     {% endif %}
     <div class="card">
-      <h3><span class="ic">📺</span> Player-URL</h3>
-      <div class="player-url" onclick="copyUrl('{{ player_url }}')">{{ player_url }}</div>
-      <p style="font-size:.74rem;color:var(--ink-faint);margin-top:.4rem">📋 Klick zum Kopieren</p>
-      <div class="status-line" id="playerStatus"><span class="status-dot"></span><span>Status wird geprüft…</span></div>
+      <h3><span class="ic">📺</span> Player-URLs</h3>
+      <p class="hint" style="margin-bottom:.7rem">Jeder Screen hat seine <strong>eigene URL</strong> – beliebig viele Tablets/TVs gleichzeitig, jedes Gerät kann auch dieselbe URL teilen (läuft dann synchron).</p>
+      <div id="playerUrlList"><div class="status-line"><span class="status-dot"></span><span>Wird geladen…</span></div></div>
+      <a class="ghost-btn" href="/admin/screens" style="margin-top:.7rem;width:100%;justify-content:center">🖥️ Screens verwalten & weitere URLs anlegen</a>
     </div>
     <div class="card">
       <h3><span class="ic">⚙️</span> Wiedergabe</h3>
@@ -771,6 +776,39 @@ async function pollPlayerStatus(){
   }catch(e){/* still, keine Fehlermeldung noetig fuer einen Hintergrund-Poll */}
 }
 pollPlayerStatus();setInterval(pollPlayerStatus,15000);
+
+// ── ALLE Player-URLs mit Live-Status (Standard-Screen + alle benannten
+// Screens). Zeigt direkt im Hauptpanel, dass beliebig viele Player-URLs
+// existieren - eine pro Screen, Details unter /admin/screens. ──
+function renderPlayerUrls(list){
+  const el=document.getElementById("playerUrlList");if(!el)return;
+  el.innerHTML="";
+  list.forEach(s=>{
+    const online=s.seconds_ago!==null&&s.seconds_ago<90;
+    const statusText=s.seconds_ago===null?"nie verbunden":(online?"online":"offline");
+    const row=document.createElement("div");row.className="pu-row";
+    const head=document.createElement("div");head.className="pu-head";
+    const dot=document.createElement("span");
+    dot.className="status-dot"+(s.seconds_ago===null?"":(online?" online":" offline"));
+    dot.title=statusText;
+    const nm=document.createElement("span");nm.className="pu-name";nm.textContent=s.name;
+    const st=document.createElement("span");st.className="pu-status";st.textContent=statusText;
+    head.append(dot,nm,st);
+    const url=document.createElement("div");url.className="player-url";
+    url.textContent=s.url;url.title="Klick zum Kopieren";
+    url.onclick=()=>copyUrl(s.url);
+    row.append(head,url);
+    el.appendChild(row);
+  });
+}
+async function pollPlayerUrls(){
+  try{
+    const r=await fetch(BASE+"/api/screens",{credentials:"include"});
+    if(r.status===401)return;
+    renderPlayerUrls(await r.json());
+  }catch(e){/* still */}
+}
+pollPlayerUrls();setInterval(pollPlayerUrls,15000);
 
 // Toast
 function t(txt,err){const d=document.createElement("div");d.className="toast"+(err?" err":"");d.textContent=txt;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
