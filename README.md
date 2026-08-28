@@ -40,7 +40,8 @@ Wir helfen dir, deinen Laden mit verschiedenen Lösungen ins 21. Jahrhundert zu 
 | 🖥️ **Split-Screen-Layouts** | Bildschirm in Bereiche teilen (Haupt + Ticker/Seitenleiste/2er-Split), jeder Bereich mit eigener unabhängiger Wiedergabe |
 | 🟢 **Live-Status** | Admin zeigt, ob der Player gerade online ist, plus Warnhinweis, falls gerade nichts angezeigt wird (z. B. wegen Zeitplan) |
 | 🚨 **Notfall-Override** | Ein Klick überschreibt sofort ALLES mit Text ODER einem eigenen hochgeladenen Bild/Video (z. B. ein in Canva gestaltetes Schild), unabhängig von Playlist/Layout/Zeitplänen – gilt für **alle** Screens gleichzeitig |
-| 🖥️🖥️ **Multi-Screen** | Beliebig viele unabhängige Screens von einem Server aus verwalten – jeder mit eigener Playlist, eigenem Layout, eigenen Wiedergabe-Einstellungen. Medien-Bibliothek, Zeitpläne und Notfall-Alarm bleiben zentral geteilt |
+| 🖥️🖥️ **Multi-Screen** | Beliebig viele unabhängige Screens von einem Server aus verwalten – jeder mit eigener Playlist, eigenem Layout, eigenen Wiedergabe-Einstellungen. Medien-Bibliothek, Zeitpläne und Notfall-Alarm bleiben zentral geteilt. **Screens-Dashboard** mit Live-Online-Status, QR-Code zum Verbinden von Tablets und 1-Klick-Duplizieren |
+| 🖼️🖼️ **2×2-Raster-Layout** | Ein Bildschirm, vier völlig unabhängige Bereiche (z. B. Speisekarte + Getränke + Aktionen + News gleichzeitig) – jedes Raster-Feld mit eigener Playlist, eigener Dauer, eigenem Zeitplan |
 | 📱 **Kiosk-Modus ohne Zusatz-App** | Adressleiste/Browser-UI komplett ausblenden – per Tap-to-Fullscreen (Android/Desktop) oder "Zum Home-Bildschirm hinzufügen" (iOS/Android). Keine kostenpflichtige Kiosk-App wie Fully Kiosk Browser nötig |
 | 🧩 **5 optionale Widgets** | Wetter, Countdown, ÖPNV-Abfahrten, QR-Code-Slide, News-Ticker – jedes einzeln über `/admin/widgets` zu- und abschaltbar, siehe eigener Abschnitt unten |
 | 🕐 **Öffnungszeiten-Widget** | Zeigt automatisch "Geöffnet bis X Uhr" bzw. "Geschlossen" – als Banner, rotierendes Element oder ganz deaktiviert |
@@ -127,19 +128,23 @@ sudo bash install-signage.sh --id 220 --memory 512 --ip 192.168.1.100/24
 | **Text-Slide erstellen** | Textmeldung mit Farbe & Icon direkt erzeugen, ohne externes Tool |
 | **Medien-Galerie** | Alle Inhalte mit Vorschau, Sortieren per Drag&Drop |
 | **⏰ Zeitplan** | Pro Element: Wochentage, Uhrzeitfenster, Ablaufdatum, Bereich (bei Split-Layouts) festlegen |
-| **🖥️ Layout** | Vollbild / Haupt+Ticker / Haupt+Seitenleiste / 2er-Split per Klick wählen |
+| **🖥️ Layout** | Vollbild / Haupt+Ticker / Haupt+Seitenleiste / 2er-Split / **2×2-Raster** per Klick wählen |
 | **Einstellungen** | Anzeigedauer, Übergangseffekt, Shuffle, Uhr, Ken-Burns-Effekt |
 | **Player-URL** | Wird automatisch angezeigt – einfach kopieren |
 
 ### Screens verwalten (`/admin/screens`)
 
-Über den Reiter **🖥️ Screens** im Admin-Panel (Link oben rechts) legst du beliebig viele zusätzliche Bildschirme an:
+Über den Reiter **🖥️ Screens** im Admin-Panel (Link oben rechts) legst du beliebig viele zusätzliche Bildschirme an – z. B. für ein Restaurant: **Speisekarte**, **Getränkekarte**, **Aktionskarte** auf drei Tablets über der Theke:
 
-1. Namen eingeben (z. B. "Empfang"), auf **+ Neuer Screen** klicken
-2. Die angezeigte Player-URL (z. B. `http://dein-server:8080/player/scr_abc123...`) auf dem gewünschten TV/Tablet öffnen
-3. Auf **Playlist bearbeiten** klicken, um diesem Screen eigene Medien, ein eigenes Layout und eigene Wiedergabe-Einstellungen zuzuweisen
+1. Namen eingeben (z. B. "Speisekarte"), auf **+ Neuer Screen** klicken
+2. **QR-Code auf dem Card** mit der Tablet-Kamera scannen – der Player öffnet sich direkt, ganz ohne URL-Abtippen (oder die angezeigte Player-URL manuell öffnen)
+3. Auf **✏️ Bearbeiten** klicken, um diesem Screen eigene Medien, ein eigenes Layout und eigene Wiedergabe-Einstellungen zuzuweisen
+4. **⧉ Duplizieren** erzeugt einen neuen Screen mit identischer Playlist und identischen Einstellungen – ideal, wenn zwei Bildschirme nebeneinander fast dasselbe zeigen sollen
+5. Der **Live-Status** (Online/Offline, zuletzt gesehen) aktualisiert sich alle 15 Sekunden automatisch
 
 Dein bisheriger Standard-Screen (`/player`) bleibt dabei unverändert bestehen und funktioniert genau wie zuvor – Multi-Screen ist ein rein additives Feature, keine bestehende Installation muss migriert werden.
+
+**Layouts pro Screen:** Vollbild, Haupt+Ticker, Haupt+Seitenleiste, 2er-Split und **2×2-Raster**. Das 2×2-Raster teilt einen Bildschirm in vier völlig unabhängige Bereiche (Haupt, Feld 2 oben rechts, Feld 3 unten links, Feld 4 unten rechts) – jedes Feld bekommt im Screen-Editor oder per Drag&Drop in der Haupt-Bibliothek seine eigene Medien-Zuteilung, z. B. Speisekarte, Getränke, Wochenaktion und News-Ticker-Videos gleichzeitig.
 
 **Bewusst geteilt über alle Screens hinweg** (nicht pro Screen individuell): Medien-Bibliothek, Zeitpläne (`⏰`), Text-Slides, Öffnungszeiten-Widget und Notfall-Override. Ein Notfall-Alarm erreicht also immer *alle* Bildschirme gleichzeitig.
 
@@ -178,7 +183,9 @@ Dein bisheriger Standard-Screen (`/player`) bleibt dabei unverändert bestehen u
 | `POST` | `/api/screens` | Neuen Screen anlegen (`{"name": "..."}`) |
 | `PUT` | `/api/screens/<id>` | Playlist/Layout/Einstellungen eines Screens aktualisieren |
 | `DELETE` | `/api/screens/<id>` | Screen löschen |
-| `PUT` | `/api/screens/<id>/zone/<key>` | Bereich (main/secondary) eines Elements für diesen Screen setzen |
+| `POST` | `/api/screens/<id>/duplicate` | Screen inkl. Playlist & Einstellungen kopieren |
+| `GET` | `/api/screens/<id>/qr.png` | QR-Code mit der Player-URL des Screens (PNG) |
+| `PUT` | `/api/screens/<id>/zone/<key>` | Bereich (`main`\|`secondary`\|`third`\|`fourth`) eines Elements für diesen Screen setzen |
 | `GET` | `/api/player/next/<id>` | Nächste Medien-Items für einen benannten Screen (für Player-JS) |
 
 ---

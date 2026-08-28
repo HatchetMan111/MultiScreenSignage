@@ -231,7 +231,7 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
           {% if m.has_schedule or m.zone == "secondary" %}
           <div class="badges">
             {% if m.has_schedule %}<span class="badge{% if m.expired %} expired{% endif %}">{{ '⏰ Abgelaufen' if m.expired else '⏰ Zeitplan' }}</span>{% endif %}
-            {% if m.zone == "secondary" %}<span class="badge zone">◧ Sekundär</span>{% endif %}
+            {% if m.zone and m.zone != 'main' %}<span class="badge zone">◧ {{ {'secondary':'Sekundär','third':'Feld 3','fourth':'Feld 4'}.get(m.zone, m.zone) }}</span>{% endif %}
           </div>
           {% endif %}
           {% if m.type == "video" %}
@@ -265,13 +265,12 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
       </div>
       {% endif %}
     </div>
-    {% set sec_items = media|selectattr('zone','equalto','secondary')|list %}
-    {% if config.layout and config.layout != 'fullscreen' %}
+    {% for zkey, zlabel in tray_zones %}
     <div class="zone-tray-wrap">
-      <h2>◧ Sekundär-Bereich</h2>
-      <p class="zone-tray-hint">Zieh Medien aus dem Raster oben hierher, damit sie im zweiten Bildschirmbereich laufen. Alles, was hier <strong>nicht</strong> liegt, läuft im Haupt-Bereich.</p>
-      <div class="zone-tray{% if not sec_items %} empty{% endif %}" id="zoneTray">
-        {% for m in sec_items %}
+      <h2>◧ {{ zlabel }}</h2>
+      <p class="zone-tray-hint">Zieh Medien aus dem Raster oben hierher, damit sie in diesem Bildschirmbereich laufen. Alles, was hier <strong>nicht</strong> liegt, läuft im Haupt-Bereich bzw. in den anderen Bereichen.</p>
+      <div class="zone-tray{% if not media|selectattr('zone','equalto',zkey)|list %} empty{% endif %}" data-zone="{{ zkey }}">
+        {% for m in media %}{% if m.zone == zkey %}
         <div class="zone-chip" data-filename="{{ m.filename }}">
           {% if m.type == 'text' %}
           <div class="zc-swatch" style="background:{{ m.bg_color }};color:{{ m.text_color }}">
@@ -288,10 +287,10 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
             <button class="zc-back" onclick="assignZone('{{ m.filename }}','main')" title="Zurück zu Haupt">↩</button>
           </div>
         </div>
-        {% endfor %}
+        {% endif %}{% endfor %}
       </div>
     </div>
-    {% endif %}
+    {% endfor %}
   </main>
   <aside>
     {% if not config.emergency %}
@@ -359,8 +358,17 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
           <div class="diagram"><div class="z z-main" style="width:50%"></div><div class="z" style="width:50%"></div></div>
           <span>2er-Split</span>
         </div>
+        <div class="layout-option{% if config.layout=='grid_4' %} active{% endif %}" onclick="setLayout('grid_4')">
+          <div class="diagram" style="flex-wrap:wrap">
+            <div class="z z-main" style="width:calc(50% - 1px);height:calc(50% - 1px)"></div>
+            <div class="z" style="width:calc(50% - 1px);height:calc(50% - 1px)"></div>
+            <div class="z" style="width:calc(50% - 1px);height:calc(50% - 1px)"></div>
+            <div class="z" style="width:calc(50% - 1px);height:calc(50% - 1px)"></div>
+          </div>
+          <span>2×2-Raster</span>
+        </div>
       </div>
-      <p class="hint">Bei Split-Layouts erscheint unten im Medien-Bereich ein Feld – zieh Medien einfach hinein, damit sie im zweiten Bildschirmbereich laufen.</p>
+      <p class="hint">Bei Split-Layouts erscheint unten im Medien-Bereich ein Feld, im 2×2-Raster drei – zieh Medien einfach hinein, damit sie im jeweiligen Bildschirmbereich laufen. Ideal für mehrere Speisekarten/Infos nebeneinander.</p>
     </div>
     <div class="card">
       <h3><span class="ic">🎨</span> Player-Hintergrund</h3>
@@ -435,8 +443,13 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
   <div class="modal">
     <h3>⏰ Zeitplan & Ablauf</h3>
     <input type="hidden" id="schKey" value="">
-    <label class="field-label">Bereich (nur bei Split-Layouts relevant)</label>
-    <select id="schZone"><option value="main">Haupt</option><option value="secondary">Sekundär</option></select>
+    <label class="field-label">Bereich (nur bei geteilten Layouts relevant)</label>
+    <select id="schZone">
+      <option value="main">Haupt</option>
+      <option value="secondary">Sekundär</option>
+      <option value="third" data-grid="1">Feld 3 (2×2-Raster)</option>
+      <option value="fourth" data-grid="1">Feld 4 (2×2-Raster)</option>
+    </select>
     <label class="field-label">Wochentage (leer = jeden Tag)</label>
     <div class="weekdays">
       <label>Mo<input type="checkbox" class="wd" value="0"></label>
@@ -467,6 +480,7 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
 const ITEM_SCHEDULES = {{ config.item_schedule | tojson }};
 const TEXT_SLIDES = {{ config.text_slides | tojson }};
 const ITEM_ZONES = {{ config.item_zone | tojson }};
+const CURRENT_LAYOUT = {{ (config.layout or 'fullscreen')|tojson }};
 </script>
 
 <script>
@@ -498,13 +512,12 @@ document.querySelectorAll(".media-item").forEach(it=>{
 });
 async function reorder(from,to){const names=[...document.querySelectorAll(".media-item")].map(el=>el.dataset.filename);const[m]=names.splice(from,1);names.splice(to,0,m);try{const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({playlist:names})});if((await r.json()).status==="ok"){t("↕ Gespeichert");location.reload()}else t("❌ Fehler",1)}catch(e){t("❌ Verbindung",1)}}
 
-// Bereichs-Zuweisung per Drag&Drop (Split-Layouts)
-const zoneTray=document.getElementById("zoneTray");
-if(zoneTray){
-  zoneTray.addEventListener("dragover",e=>{e.preventDefault();zoneTray.classList.add("drag-target")});
-  zoneTray.addEventListener("dragleave",()=>zoneTray.classList.remove("drag-target"));
-  zoneTray.addEventListener("drop",e=>{e.preventDefault();zoneTray.classList.remove("drag-target");if(dragSrcFilename)assignZone(dragSrcFilename,"secondary")});
-}
+// Bereichs-Zuweisung per Drag&Drop (Split-Layouts + 2×2-Raster)
+document.querySelectorAll(".zone-tray").forEach(tray=>{
+  tray.addEventListener("dragover",e=>{e.preventDefault();tray.classList.add("drag-target")});
+  tray.addEventListener("dragleave",()=>tray.classList.remove("drag-target"));
+  tray.addEventListener("drop",e=>{e.preventDefault();tray.classList.remove("drag-target");if(dragSrcFilename)assignZone(dragSrcFilename,tray.dataset.zone||"secondary")});
+});
 async function assignZone(filename,zone){
   try{
     const r=await fetch(BASE+"/api/zone/"+encodeURIComponent(filename),{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({zone})});
@@ -563,7 +576,11 @@ function openSchedule(key){
   document.getElementById("schKey").value=key;
   document.querySelectorAll(".wd").forEach(cb=>cb.checked=false);
   document.getElementById("schStart").value="";document.getElementById("schEnd").value="";document.getElementById("schExpires").value="";
-  document.getElementById("schZone").value=ITEM_ZONES[key]||"main";
+  // Zonen für Feld 3/4 nur im 2×2-Raster anbieten
+  const isGrid=CURRENT_LAYOUT==='grid_4';
+  document.querySelectorAll('#schZone option[data-grid]').forEach(o=>o.style.display=isGrid?'':'none');
+  const zoneSel=document.getElementById("schZone");
+  zoneSel.value=(ITEM_ZONES[key]&&!isGrid&&(ITEM_ZONES[key]==='third'||ITEM_ZONES[key]==='fourth'))?'main':(ITEM_ZONES[key]||'main');
   const rule=ITEM_SCHEDULES[key];
   if(rule){
     if(rule.days)document.querySelectorAll(".wd").forEach(cb=>{if(rule.days.includes(+cb.value))cb.checked=true});

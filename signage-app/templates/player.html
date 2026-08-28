@@ -28,6 +28,12 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;
 #player.layout-main_sidebar .zone-secondary{flex:0 0 30%;border-left:1px solid rgba(255,255,255,.12)}
 #player.layout-split_2up .zone-main,#player.layout-split_2up .zone-secondary{flex:0 0 50%}
 #player.layout-split_2up .zone-secondary{border-left:1px solid rgba(255,255,255,.12)}
+/* ── 2×2-Raster: vier völlig unabhängige Bereiche (z. B. vier Speisekarten) ── */
+#player.layout-grid_4{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+#player.layout-grid_4 .zone{min-width:0;min-height:0}
+#player.layout-grid_4 .zone-main{border-right:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12)}
+#player.layout-grid_4 .zone-secondary{border-bottom:1px solid rgba(255,255,255,.12)}
+#player.layout-grid_4 .zone-third{border-right:1px solid rgba(255,255,255,.12)}
 /* ── Slides ── */
 .slide{position:absolute;top:0;left:0;width:100%;height:100%;
   display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -300,25 +306,30 @@ function createZone(el,key){
 
   return{setState,next:()=>{clearTimeout(timer);goNext()}}}
 
-// ── Orchestrierung: legt je nach Layout 1 oder 2 Zonen-Elemente an ──
-let zoneMain=null,zoneSecondary=null,currentLayout=null;
+// ── Orchestrierung: legt je nach Layout 1, 2 oder 4 Zonen-Elemente an ──
+// grid_4 (2×2-Raster) startet VIER völlig unabhängige Mini-Slideshows mit
+// eigenem Timer und eigener Playlist - ideal für mehrere Speisekarten o. ä.
+let zones={},currentLayout=null;
 
 function ensureZones(layout){
   if(layout===currentLayout)return;
   currentLayout=layout;
   player.className='layout-'+layout;
   player.innerHTML='';
-  const mainEl=document.createElement('div');mainEl.className='zone zone-main';player.appendChild(mainEl);
-  zoneMain=createZone(mainEl,'main');
-  if(layout==='fullscreen'){zoneSecondary=null}
-  else{const secEl=document.createElement('div');secEl.className='zone zone-secondary';player.appendChild(secEl);
-    zoneSecondary=createZone(secEl,'secondary')}
+  zones={};
+  const keys=layout==='grid_4'?['main','secondary','third','fourth']
+            :(layout==='fullscreen'?['main']:['main','secondary']);
+  keys.forEach(k=>{
+    const el=document.createElement('div');el.className='zone zone-'+k;
+    player.appendChild(el);
+    zones[k]=createZone(el,k);
+  });
 }
 
 let retryTimer=null;
 async function loadPlaylist(){try{
   const r=await fetch(NEXT_URL);const d=await r.json();
-  const layout=(['fullscreen','main_ticker','main_sidebar','split_2up'].includes(d.layout))?d.layout:'fullscreen';
+  const layout=(['fullscreen','main_ticker','main_sidebar','split_2up','grid_4'].includes(d.layout))?d.layout:'fullscreen';
   ensureZones(layout);
   showClock=d.show_clock!==false;showFilename=d.show_filename||false;
   clockEl.classList.toggle('hidden',!showClock);
@@ -355,11 +366,10 @@ async function loadPlaylist(){try{
     rssTickerEl.classList.add('hidden');
   }
 
-  const byZone={main:[],secondary:[]};
-  (d.items||[]).forEach(it=>{byZone[it.zone==='secondary'?'secondary':'main'].push(it)});
+  const byZone={main:[],secondary:[],third:[],fourth:[]};
+  (d.items||[]).forEach(it=>{byZone[['secondary','third','fourth'].includes(it.zone)?it.zone:'main'].push(it)});
   const duration=d.display_duration||8,transition=d.transition||'fade',kb=d.ken_burns||false;
-  zoneMain.setState(byZone.main,duration,transition,kb);
-  if(zoneSecondary)zoneSecondary.setState(byZone.secondary,duration,transition,kb);
+  Object.keys(zones).forEach(k=>zones[k].setState(byZone[k]||[],duration,transition,kb));
 }catch(e){console.error(e);
   // Server kurz nicht erreichbar: genau EIN Retry in 3s anfragen - der
   // 30s-Poll läuft parallel weiter. Ohne diesen Guard stapeln sich bei
@@ -369,7 +379,7 @@ async function loadPlaylist(){try{
 loadPlaylist();
 setInterval(loadPlaylist,30*1000);
 
-document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();zoneMain&&zoneMain.next()}});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();zones.main&&zones.main.next()}});
 
 })();
 </script>

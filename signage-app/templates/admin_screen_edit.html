@@ -39,6 +39,8 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
 .row button{background:none;border:none;cursor:pointer;font-size:.95rem;padding:.2rem .35rem;border-radius:5px;color:var(--ink-faint);transition:all .15s}
 .row button:hover{background:var(--panel);color:var(--ink)}
 .row button:disabled{opacity:.25;cursor:default}
+.row .zone-sel{padding:.3rem .4rem;border:1.5px solid var(--line);border-radius:6px;font-size:.76rem;background:var(--panel);color:var(--ink);font-family:var(--font);flex-shrink:0}
+.row .zone-sel:disabled{opacity:.4}
 .empty{font-size:.8rem;color:var(--ink-faint);text-align:center;padding:1.2rem;border:1.5px dashed var(--line);border-radius:var(--radius-sm)}
 .setting-row{margin-bottom:.85rem}
 .setting-row>label{display:block;font-size:.8rem;font-weight:600;color:var(--ink);margin-bottom:.35rem}
@@ -101,7 +103,9 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
           <option value="main_ticker"{% if screen.layout=='main_ticker' %} selected{% endif %}>Haupt + Ticker</option>
           <option value="main_sidebar"{% if screen.layout=='main_sidebar' %} selected{% endif %}>Haupt + Seitenleiste</option>
           <option value="split_2up"{% if screen.layout=='split_2up' %} selected{% endif %}>2-geteilt</option>
+          <option value="grid_4"{% if screen.layout=='grid_4' %} selected{% endif %}>2×2-Raster (4 Felder)</option>
         </select>
+        <div class="hint" style="margin-top:.3rem">Im 2×2-Raster laufen vier völlig unabhängige Bereiche – z. B. Speisekarte, Getränke, Aktionen und News gleichzeitig auf einem Bildschirm. Zuteilung über die „Bereich“-Auswahl in der Playlist.</div>
       </div>
       <div class="setting-row"><label>Anzeigedauer (Sek.)</label><input type="number" id="duration" value="{{ screen.display_duration }}" min="1" max="3600"></div>
       <div class="setting-row"><label>Übergang</label>
@@ -141,13 +145,19 @@ function renderLists(){
   const plEl=document.getElementById('playlistList');
   const avEl=document.getElementById('availableList');
   plEl.innerHTML='';avEl.innerHTML='';
+  const curLayout=document.getElementById('layout').value;
+  const gridOn=curLayout==='grid_4',splitOn=curLayout!=='fullscreen';
   playlistOrder.forEach((name,i)=>{
     const m=mediaByName(name)||{filename:name,type:'image'};
-    const inSec=SCREEN_ZONES[name]==='secondary';
+    const z=SCREEN_ZONES[name]||'main';
     const row=document.createElement('div');row.className='row';
     row.innerHTML=`<span class="pos">${i+1}</span><span class="ic">${ICONS[m.type]||'📄'}</span><span class="nm">${m.filename}</span>
-      ${inSec?'<span class="pos" style="background:#EAF1FE;color:#1D4ED8" title="Läuft im Sekundär-Bereich">◧</span>':''}
-      <button title="${inSec?'Zurück zu Haupt-Bereich':'In Sekundär-Bereich verschieben (nur bei Split-Layouts sichtbar)'}" onclick="toggleZone(${i})">◧</button>
+      <select class="zone-sel" data-i="${i}" ${splitOn?'':'disabled'} title="Bereich auf dem Bildschirm (nur bei geteilten Layouts sichtbar)">
+        <option value="main"${z==='main'?' selected':''}>Haupt</option>
+        <option value="secondary"${z==='secondary'?' selected':''}>Sekundär</option>
+        <option value="third"${z==='third'?' selected':''}${gridOn?'':' hidden'}>Feld 3</option>
+        <option value="fourth"${z==='fourth'?' selected':''}${gridOn?'':' hidden'}>Feld 4</option>
+      </select>
       <button title="Nach oben" ${i===0?'disabled':''} onclick="moveItem(${i},-1)">⬆</button>
       <button title="Nach unten" ${i===playlistOrder.length-1?'disabled':''} onclick="moveItem(${i},1)">⬇</button>
       <button title="Entfernen" onclick="removeItem(${i})">✕</button>`;
@@ -173,21 +183,30 @@ function moveItem(i,dir){
 }
 function removeItem(i){playlistOrder.splice(i,1);renderLists()}
 function addItem(name){playlistOrder.push(name);renderLists()}
-async function toggleZone(i){
+async function setZoneSel(sel){
+  const i=+sel.dataset.i;
   const name=playlistOrder[i];
-  const to=SCREEN_ZONES[name]==='secondary'?'main':'secondary';
+  const to=sel.value;
   try{
     const r=await fetch('/api/screens/'+encodeURIComponent(SCREEN_ID)+'/zone/'+encodeURIComponent(name),
       {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone:to})});
-    if(r.status===401){showToast('❌ Sitzung abgelaufen – bitte neu einloggen');setTimeout(()=>location.href='/admin/login',1500);return}
+    if(handle401(r))return;
     const d=await r.json();
     if(d.status==='ok'){
-      if(to==='secondary')SCREEN_ZONES[name]='secondary';else delete SCREEN_ZONES[name];
-      showToast(to==='secondary'?'◧ In Sekundär-Bereich verschoben':'↩ Zurück zu Haupt-Bereich');
-      renderLists();
-    }else showToast('❌ '+(d.message||'Fehlgeschlagen'));
+      SCREEN_ZONES[name]=to;
+      showToast(to==='main'?'↩ Haupt-Bereich':to==='secondary'?'◧ Sekundär-Bereich':'▦ '+(to==='third'?'Feld 3':'Feld 4'));
+    }else{showToast('❌ '+(d.message||'Fehlgeschlagen'));renderLists()}
   }catch(e){showToast('❌ Verbindung')}
 }
+// Layout-Wechsel: Zonen-Auswahl sperren bei Vollbild, Feld 3/4 nur im Raster
+document.getElementById('layout').addEventListener('change',e=>{
+  const gridOn=e.target.value==='grid_4',splitOn=e.target.value!=='fullscreen';
+  document.querySelectorAll('.zone-sel').forEach(s=>{
+    s.disabled=!splitOn;
+    s.querySelectorAll('option').forEach(o=>{if(o.value==='third'||o.value==='fourth')o.hidden=!gridOn});
+    if(!gridOn&&(s.value==='third'||s.value==='fourth'))s.value='main';
+  });
+});
 
 function copyUrl(url){
   const done=()=>showToast('📋 Link kopiert');

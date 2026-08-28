@@ -18,6 +18,7 @@ import threading
 import urllib.request
 import urllib.parse
 import base64
+import copy
 import io
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -26,7 +27,7 @@ from functools import wraps
 from contextlib import contextmanager
 from flask import (
     Flask, render_template, request, jsonify,
-    send_from_directory, redirect, url_for, session
+    send_from_directory, redirect, url_for, session, send_file
 )
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -131,7 +132,32 @@ DEFAULT_CONFIG = {
     # siehe resolve_screen().
 }
 
-VALID_LAYOUTS = {"fullscreen", "main_ticker", "main_sidebar", "split_2up"}
+VALID_LAYOUTS = {"fullscreen", "main_ticker", "main_sidebar", "split_2up", "grid_4"}
+
+# Zonen: "main" + "secondary" sind die klassischen Split-Bereiche; "third" und
+# "fourth" kommen im 2×2-Raster-Layout (grid_4) hinzu. Damit lassen sich z. B.
+# im Restaurant vier Speisekarten-Felder unabhängig voneinander bespielen.
+VALID_ZONES = ("main", "secondary", "third", "fourth")
+LAYOUT_ALLOWED_ZONES = {
+    "fullscreen": ("main",),
+    "main_ticker": ("main", "secondary"),
+    "main_sidebar": ("main", "secondary"),
+    "split_2up": ("main", "secondary"),
+    "grid_4": ("main", "secondary", "third", "fourth"),
+}
+ZONE_LABELS = {
+    "main": "Haupt-Bereich",
+    "secondary": "Sekundär-Bereich",
+    "third": "Raster-Feld 3",
+    "fourth": "Raster-Feld 4",
+}
+LAYOUT_LABELS = {
+    "fullscreen": "Vollbild",
+    "main_ticker": "Haupt + Ticker",
+    "main_sidebar": "Haupt + Seitenleiste",
+    "split_2up": "2er-Split",
+    "grid_4": "2×2-Raster",
+}
 
 # Felder, die zwischen Screens unabhängig sind. Alles andere (Medienbibliothek,
 # item_schedule, text_slides, emergency, opening_hours) ist bewusst GLOBAL und
@@ -895,49 +921,63 @@ def admin():
 
     # Playlist kann "logisch leer" sein (Zeitplan aktiv, Bereich nie zugewiesen),
     # ohne dass man das im Admin auf den ersten Blick sieht - der Player zeigt
-    # dann einfach "Keine Medien". Das hier baut konkrete Hinweise dazu auf.
+    # dann einfach "Keine Medien". Das hier baut konkrete Hinweise dazu auf -
+    # pro Zone (im 2×2-Raster also bis zu vier Bereiche).
     layout = config.get("layout", "fullscreen")
     if layout not in VALID_LAYOUTS:
         layout = "fullscreen"
     hidden = set(config.get("hidden_items", []))
-    main_total = main_active = secondary_total = secondary_active = 0
+    allowed_zones = LAYOUT_ALLOWED_ZONES.get(layout, ("main",))
+    stats = {z: [0, 0] for z in allowed_zones}  # z -> [total, aktiv]
     for name in config.get("playlist", []):
         if name in hidden:
             continue
-        zone = zones.get(name, "main") if layout != "fullscreen" else "main"
+        zone = zones.get(name, "main")
+        if zone not in allowed_zones:
+            # Element ist einem Bereich zugewiesen, den das aktuelle Layout
+            # gar nicht hat (z. B. Feld 3 nach Wechsel von 2×2 auf Vollbild)
+            # - zählt dann zum Haupt-Bereich, sonst würde es unsichtbar.
+            zone = "main"
         active = is_item_active(name, config, now)
-        if zone == "secondary":
-            secondary_total += 1
-            if active:
-                secondary_active += 1
-        else:
-            main_total += 1
-            if active:
-                main_active += 1
+        stats[zone][0] += 1
+        if active:
+            stats[zone][1] += 1
 
     playlist_warnings = []
     if config.get("emergency"):
         pass  # Während des Notfall-Modus ist der normale Playlist-Zustand irrelevant - keine Doppel-Banner
-    elif layout == "fullscreen":
-        if main_total > 0 and main_active == 0:
-            playlist_warnings.append(
-                f"Aktuell werden 0 von {main_total} Elementen angezeigt – vermutlich greift gerade ein Zeitplan (⏰)."
-            )
     else:
-        if secondary_total == 0:
-            playlist_warnings.append(
-                "Der Sekundär-Bereich ist noch leer – zieh unten Medien ins Tray, damit dort etwas läuft."
-            )
-        elif secondary_active == 0:
-            playlist_warnings.append(
-                f"Aktuell werden 0 von {secondary_total} Elementen im Sekundär-Bereich angezeigt – vermutlich greift gerade ein Zeitplan (⏰)."
-            )
-        if main_total == 0:
-            playlist_warnings.append("Der Haupt-Bereich ist leer – lade Medien hoch.")
-        elif main_active == 0:
-            playlist_warnings.append(
-                f"Aktuell werden 0 von {main_total} Elementen im Haupt-Bereich angezeigt – vermutlich greift gerade ein Zeitplan (⏰)."
-            )
+        for z in allowed_zones:
+            total, active = stats[z]
+            label = ZONE_LABELS[z]
+            if total == 0:
+                if z == "main":
+                    playlist_warnings.append("Der Haupt-Bereich ist leer – lade Medien hoch.")
+                elif layout == "grid_4":
+                    playlist_warnings.append(
+                        f"„{label}“ ist leer – zieh unten Medien in das zugehörige Raster-Feld."
+                    )
+                else:
+                    playlist_warnings.append(
+                        "Der Sekundär-Bereich ist noch leer – zieh unten Medien ins Tray, damit dort etwas läuft."
+                    )
+            elif active == 0:
+                playlist_warnings.append(
+                    f"Aktuell werden 0 von {total} Elementen in „{label}“ angezeigt – vermutlich greift gerade ein Zeitplan (⏰)."
+                )
+
+    # Zonen-Trays unter der Medien-Galerie: für Split-Layouts nur der
+    # Sekundär-Bereich, im 2×2-Raster alle drei zusätzlichen Felder.
+    if layout == "fullscreen":
+        tray_zones = []
+    elif layout == "grid_4":
+        tray_zones = [
+            ("secondary", "Feld 2 · oben rechts"),
+            ("third", "Feld 3 · unten links"),
+            ("fourth", "Feld 4 · unten rechts"),
+        ]
+    else:
+        tray_zones = [("secondary", "Sekundär-Bereich")]
 
     player_url = request.host_url.rstrip("/") + "/player"
 
@@ -958,7 +998,7 @@ def admin():
 
     return render_template("admin.html", media=media, config=config, player_url=player_url,
                             playlist_warnings=playlist_warnings, oh_days=oh_days,
-                            oh_display_mode=oh_display_mode)
+                            oh_display_mode=oh_display_mode, tray_zones=tray_zones)
 
 
 @app.route("/player")
@@ -1040,11 +1080,19 @@ def admin_screens():
             return None
         return round((now - ts).total_seconds())
 
+    def _layout_label(sid):
+        try:
+            eff = resolve_screen(config, sid).get("layout", "fullscreen")
+        except KeyError:
+            eff = "fullscreen"
+        return LAYOUT_LABELS.get(eff if eff in VALID_LAYOUTS else "fullscreen", "Vollbild")
+
     screens = [{
         "id": "default", "name": "Standard-Screen",
         "url": f"{base_url}/player",
         "seconds_ago": _fmt_seen(seen.get("default")),
         "item_count": len(config.get("playlist", [])),
+        "layout_label": _layout_label("default"),
     }]
     for sid, s in config.get("screens", {}).items():
         screens.append({
@@ -1052,8 +1100,10 @@ def admin_screens():
             "url": f"{base_url}/player/{sid}",
             "seconds_ago": _fmt_seen(seen.get(sid)),
             "item_count": len(s.get("playlist", [])),
+            "layout_label": _layout_label(sid),
         })
-    return render_template("admin_screens.html", screens=screens)
+    return render_template("admin_screens.html", screens=screens,
+                           qrcode_available=QRCODE_AVAILABLE)
 
 
 @app.route("/admin/screens/<screen_id>")
@@ -1492,17 +1542,30 @@ def api_screens():
             seen = dict(_last_seen_at)
         config = load_config()
         base_url = request.host_url.rstrip("/")
-        result = [{
-            "id": "default", "name": "Standard-Screen",
-            "url": f"{base_url}/player",
-            "last_seen": seen.get("default").isoformat() if seen.get("default") else None,
-        }]
+        now = datetime.now()
+
+        def _entry(sid, name, url, playlist_len):
+            ts = seen.get(sid)
+            try:
+                eff_layout = resolve_screen(config, sid).get("layout", "fullscreen")
+            except KeyError:
+                eff_layout = "fullscreen"
+            if eff_layout not in VALID_LAYOUTS:
+                eff_layout = "fullscreen"
+            return {
+                "id": sid, "name": name, "url": url,
+                "last_seen": ts.isoformat() if ts else None,
+                "seconds_ago": round((now - ts).total_seconds()) if ts else None,
+                "item_count": playlist_len,
+                "layout": eff_layout,
+                "layout_label": LAYOUT_LABELS.get(eff_layout, eff_layout),
+            }
+
+        result = [_entry("default", "Standard-Screen",
+                         f"{base_url}/player", len(config.get("playlist", [])))]
         for sid, s in config.get("screens", {}).items():
-            result.append({
-                "id": sid, "name": s.get("name", sid),
-                "url": f"{base_url}/player/{sid}",
-                "last_seen": seen.get(sid).isoformat() if seen.get(sid) else None,
-            })
+            result.append(_entry(sid, s.get("name", sid),
+                                 f"{base_url}/player/{sid}", len(s.get("playlist", []))))
         return jsonify(result)
 
     data = request.get_json(silent=True) or {}
@@ -1518,6 +1581,57 @@ def api_screens():
         "status": "ok", "id": sid,
         "url": request.host_url.rstrip("/") + f"/player/{sid}",
     })
+
+
+@app.route("/api/screens/<screen_id>/duplicate", methods=["POST"])
+@api_login_required
+def api_screen_duplicate(screen_id):
+    """Dupliziert einen bestehenden Screen (oder den Standard-Screen) samt
+    Playlist, Layout und allen Wiedergabe-Einstellungen - für den typischen
+    Gastronomie-Fall 'zwei Bildschirme nebeneinander, fast derselbe Inhalt,
+    eine Kleinigkeit anders'."""
+    with config_transaction() as config:
+        if screen_id == "default":
+            src = {k: config[k] for k in SCREEN_FIELDS if config.get(k) is not None}
+            base_name = "Standard-Screen"
+        else:
+            src = config.get("screens", {}).get(screen_id)
+            if src is None:
+                return jsonify({"status": "error", "message": "Screen nicht gefunden"}), 404
+            base_name = src.get("name", screen_id)
+        new = copy.deepcopy({k: v for k, v in src.items() if k in SCREEN_FIELDS})
+        new["name"] = f"{base_name} (Kopie)"[:60]
+        new["created_at"] = datetime.now().isoformat()
+        sid = _new_screen_id()
+        config.setdefault("screens", {})[sid] = new
+    return jsonify({
+        "status": "ok", "id": sid,
+        "url": request.host_url.rstrip("/") + f"/player/{sid}",
+    })
+
+
+@app.route("/api/screens/<screen_id>/qr.png")
+@api_login_required
+def api_screen_qr(screen_id):
+    """QR-Code mit der Player-URL eines Screens - für das Einrichten von
+    Tablets/TVs: Kamera draufhalten, fertig, ohne URL abtippen zu müssen."""
+    if not QRCODE_AVAILABLE:
+        return jsonify({"status": "error", "message": "qrcode-Paket nicht installiert"}), 404
+    config = load_config()
+    if screen_id == "default":
+        target = request.host_url.rstrip("/") + "/player"
+    elif screen_id in config.get("screens", {}):
+        target = request.host_url.rstrip("/") + f"/player/{screen_id}"
+    else:
+        return jsonify({"status": "error", "message": "Screen nicht gefunden"}), 404
+    qr = qrcode.QRCode(border=2, box_size=8)
+    qr.add_data(target)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white").convert("RGB")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return send_file(buf, mimetype="image/png", download_name=f"player-{screen_id}.png")
 
 
 @app.route("/api/screens/<screen_id>", methods=["PUT", "DELETE"])
@@ -1573,7 +1687,7 @@ def api_set_zone(key, screen_id=None):
     safe = Path(key).name
     data = request.get_json(silent=True) or {}
     zone = data.get("zone", "main")
-    if zone not in ("main", "secondary"):
+    if zone not in VALID_ZONES:
         zone = "main"
     with config_transaction() as config:
         valid = (MEDIA_DIR / safe).is_file() or safe in valid_pseudo_ids(config)
@@ -1583,10 +1697,11 @@ def api_set_zone(key, screen_id=None):
         if target is None:
             return jsonify({"status": "error", "message": "Screen nicht gefunden"}), 404
         target.setdefault("item_zone", {})
-        if zone == "secondary":
-            target["item_zone"][safe] = "secondary"
-        else:
+        if zone == "main":
+            # "main" ist der Default -> Eintrag entfernen statt "main" zu speichern
             target["item_zone"].pop(safe, None)
+        else:
+            target["item_zone"][safe] = zone
     return jsonify({"status": "ok"})
 
 
@@ -1598,7 +1713,7 @@ def api_set_schedule(key):
     if request.method == "PUT":
         data = request.get_json(silent=True) or {}
         zone = data.get("zone")
-        if zone not in ("main", "secondary"):
+        if zone not in VALID_ZONES:
             zone = "main"
         rule = {}
         days = data.get("days")
@@ -1636,10 +1751,10 @@ def api_set_schedule(key):
                 config["item_schedule"][safe] = rule
             else:
                 config["item_schedule"].pop(safe, None)
-            if zone == "secondary":
-                config["item_zone"][safe] = "secondary"
-            else:
+            if zone == "main":
                 config["item_zone"].pop(safe, None)
+            else:
+                config["item_zone"][safe] = zone
     return jsonify({"status": "ok"})
 
 
@@ -1773,7 +1888,13 @@ def api_player_next(screen_id=None):
         QR_WIDGET_ID: lambda: build_qr_widget_item(config),
     }
     for name in playlist:
-        zone = item_zone.get(name, "main") if layout != "fullscreen" else "main"
+        # Zone auf das aktive Layout klemmen: Feld 3/4 gibt es nur im 2×2-
+        # Raster, "secondary" nur in Split-Layouts. Nach einem Layout-Wechsel
+        # bleiben so alle Elemente sichtbar statt in toten Zonen zu verschwinden.
+        allowed = LAYOUT_ALLOWED_ZONES.get(layout, ("main",))
+        zone = item_zone.get(name, "main")
+        if zone not in allowed:
+            zone = "main"
         if name == HOURS_WIDGET_ID:
             oh_cfg_loop = config.get("opening_hours", {})
             if oh_cfg_loop.get("enabled") and oh_cfg_loop.get("display_mode", "banner") == "slide":

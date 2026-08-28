@@ -24,31 +24,50 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
 .brand .tag{display:inline-block;margin-left:.6rem;font-family:var(--font-mono);font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(226,161,59,.4);border-radius:999px;padding:.15rem .55rem;vertical-align:middle}
 .header a{color:rgba(255,255,255,.55);text-decoration:none;font-size:.82rem;padding:.45rem .8rem;border-radius:8px;transition:all .2s}
 .header a:hover{color:#fff;background:rgba(255,255,255,.1)}
-.container{max-width:920px;margin:0 auto;padding:2rem}
+.container{max-width:1080px;margin:0 auto;padding:2rem}
 .toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;gap:1rem;flex-wrap:wrap}
 .toolbar h2{font-size:1.05rem;font-weight:800;letter-spacing:-.01em}
 .toolbar p.hint{font-size:.82rem;color:var(--ink-soft);margin-top:.2rem}
+.live-hint{display:flex;align-items:center;gap:.4rem;font-size:.72rem;color:var(--ink-faint);margin-top:.15rem}
+.live-dot{width:.5rem;height:.5rem;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 .new-screen{display:flex;gap:.5rem}
 .new-screen input{padding:.55rem .8rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:.85rem;font-family:var(--font);background:var(--panel);min-width:200px}
 .new-screen input:focus{outline:none;border-color:var(--accent)}
-.btn{background:var(--ink);color:#fff;border:none;padding:.55rem 1.3rem;border-radius:var(--radius-sm);cursor:pointer;font-size:.85rem;font-weight:600;transition:all .18s;font-family:var(--font)}
+.btn{background:var(--ink);color:#fff;border:none;padding:.55rem 1.1rem;border-radius:var(--radius-sm);cursor:pointer;font-size:.83rem;font-weight:600;transition:all .18s;font-family:var(--font);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.35rem}
 .btn:hover{background:#25272F;box-shadow:var(--shadow-card)}
 .btn.btn-accent{background:var(--accent);color:var(--accent-ink)}
 .btn.btn-accent:hover{background:#EDAE52}
-.screen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
-.screen-card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius-lg);padding:1.3rem;box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:.6rem}
-.screen-card h3{font-size:.98rem;font-weight:700;display:flex;align-items:center;gap:.4rem}
-.screen-card .badge{font-family:var(--font-mono);font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.15rem .5rem;border-radius:999px}
+.btn.btn-sm{padding:.4rem .7rem;font-size:.76rem}
+.btn.btn-danger{background:var(--danger-soft);color:var(--danger)}
+.btn.btn-danger:hover{background:#F6D4CD;box-shadow:none}
+.screen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:1rem}
+.screen-card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius-lg);padding:1.2rem;box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:.55rem;transition:box-shadow .2s}
+.screen-card:hover{box-shadow:var(--shadow-lift)}
+.screen-card h3{font-size:.98rem;font-weight:700;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.screen-card .badge{font-family:var(--font-mono);font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.15rem .5rem;border-radius:999px;display:inline-flex;align-items:center;gap:.3rem}
 .badge.online{background:var(--success-soft);color:var(--success)}
 .badge.offline{background:var(--danger-soft);color:var(--danger)}
 .badge.unknown{background:var(--line-soft);color:var(--ink-faint)}
-.player-url{background:var(--paper);padding:.55rem .7rem;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:.72rem;word-break:break-all;cursor:pointer;border:1.5px solid var(--line);transition:all .15s;color:var(--ink-soft)}
+.screen-meta{font-size:.76rem;color:var(--ink-faint);display:flex;gap:.5rem;flex-wrap:wrap}
+.screen-meta .sep{opacity:.5}
+.player-url{background:var(--paper);padding:.5rem .65rem;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:.7rem;word-break:break-all;cursor:pointer;border:1.5px solid var(--line);transition:all .15s;color:var(--ink-soft)}
 .player-url:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
-.item-count{font-size:.78rem;color:var(--ink-faint)}
-.card-actions{display:flex;gap:.5rem;margin-top:.2rem}
-.card-actions .btn{flex:1;text-align:center;text-decoration:none;padding:.5rem .8rem;font-size:.8rem}
-.card-actions .btn-danger{background:var(--danger-soft);color:var(--danger)}
-.card-actions .btn-danger:hover{background:#F6D4CD}
+.card-body{display:flex;gap:1rem;align-items:flex-start}
+.qr-thumb{width:84px;height:84px;flex-shrink:0;border:1px solid var(--line);border-radius:var(--radius-sm);cursor:zoom-in;background:#fff;padding:3px;transition:transform .15s}
+.qr-thumb:hover{transform:scale(1.05)}
+.qr-hint{font-size:.68rem;color:var(--ink-faint);line-height:1.45;margin-top:.25rem}
+.card-actions{display:flex;gap:.4rem;margin-top:.2rem;flex-wrap:wrap}
+.card-actions .btn{flex:1;min-width:6.5rem}
+.modal-overlay{position:fixed;inset:0;background:rgba(20,22,28,.55);display:none;align-items:center;justify-content:center;z-index:10000;padding:1rem}
+.modal-overlay.show{display:flex}
+.modal{background:var(--panel);border-radius:var(--radius-lg);padding:1.7rem;max-width:380px;width:100%;box-shadow:0 24px 64px rgba(20,22,28,.35);text-align:center}
+.modal h3{font-size:1rem;font-weight:800;margin-bottom:1rem}
+.modal img{width:240px;height:240px;image-rendering:pixelated;margin:0 auto}
+.modal .qr-url{font-family:var(--font-mono);font-size:.75rem;word-break:break-all;color:var(--ink-soft);background:var(--paper);border-radius:var(--radius-sm);padding:.6rem .7rem;margin:1rem 0}
+.modal .hint{font-size:.76rem;color:var(--ink-faint);margin-bottom:1rem}
+.toast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.6rem 1.2rem;border-radius:999px;font-size:.82rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:10001}
+.toast.show{opacity:1}
 .empty-hint{font-size:.82rem;color:var(--ink-faint);text-align:center;padding:2rem;border:1.5px dashed var(--line);border-radius:var(--radius-lg)}
 </style>
 </head>
@@ -61,10 +80,11 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
   <div class="toolbar">
     <div>
       <h2>🖥️ Screens</h2>
-      <p class="hint">Jeder Screen hat seine eigene Playlist &amp; Einstellungen. Zeitpläne, Medien-Bibliothek und Notfall-Alarm gelten für alle Screens gemeinsam.</p>
+      <p class="hint">Jeder Screen hat seine eigene Playlist, sein eigenes Layout und eigene Einstellungen – z. B. Speisekarte, Getränkekarte und Werbetafel auf drei Tablets. Zeitpläne, Medien-Bibliothek und Notfall-Alarm gelten für alle Screens gemeinsam.</p>
+      <div class="live-hint"><span class="live-dot"></span> Status aktualisiert sich alle 15 Sekunden automatisch</div>
     </div>
     <div class="new-screen">
-      <input type="text" id="newScreenName" placeholder="z. B. Empfang" maxlength="60">
+      <input type="text" id="newScreenName" placeholder="z. B. Speisekarte" maxlength="60">
       <button class="btn btn-accent" onclick="createScreen()">+ Neuer Screen</button>
     </div>
   </div>
@@ -74,26 +94,52 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
     <div class="screen-card" data-id="{{ s.id }}">
       <h3>
         {{ s.name }}
-        {% if s.seconds_ago is not none and s.seconds_ago < 90 %}<span class="badge online">Online</span>
-        {% elif s.seconds_ago is not none %}<span class="badge offline">Offline</span>
-        {% else %}<span class="badge unknown">Nie verbunden</span>{% endif %}
+        <span class="badge unknown" id="badge-{{ s.id }}">…</span>
       </h3>
-      <div class="player-url" onclick="copyUrl('{{ s.url }}')" title="Klick zum Kopieren">{{ s.url }}</div>
-      <div class="item-count">{{ s.item_count }} Element{{ 'e' if s.item_count != 1 else '' }} in der Playlist</div>
+      <div class="screen-meta">
+        <span>🖥️ {{ s.layout_label }}</span><span class="sep">·</span>
+        <span>🎬 {{ s.item_count }} Element{{ 'e' if s.item_count != 1 else '' }}</span><span class="sep">·</span>
+        <span id="seen-{{ s.id }}">Status wird geprüft…</span>
+      </div>
+      <div class="player-url" onclick="copyUrl('{{ s.url }}',this)" title="Klick zum Kopieren">{{ s.url }}</div>
+      <div class="card-body">
+        {% if qrcode_available %}
+        <img class="qr-thumb" src="/api/screens/{{ s.id }}/qr.png" alt="QR-Code Player-URL" title="Vergrößern" onclick="showQr('{{ s.id }}','{{ s.name }}','{{ s.url }}')">
+        <div class="qr-hint">Zum Verbinden: Kamera des Tablets/TVs auf den QR-Code halten – kein Abtippen nötig. Antippen zum Vergrößern.</div>
+        {% endif %}
+      </div>
       <div class="card-actions">
         {% if s.id == 'default' %}
-          <a class="btn" href="/admin">Playlist bearbeiten</a>
+          <a class="btn" href="/admin">✏️ Playlist bearbeiten</a>
         {% else %}
-          <a class="btn" href="/admin/screens/{{ s.id }}">Playlist bearbeiten</a>
-          <button class="btn btn-danger" onclick="deleteScreen('{{ s.id }}','{{ s.name }}')">Löschen</button>
+          <a class="btn" href="/admin/screens/{{ s.id }}">✏️ Bearbeiten</a>
+          <button class="btn btn-danger" onclick="deleteScreen('{{ s.id }}','{{ s.name }}')">🗑️</button>
         {% endif %}
+        <a class="btn" href="{{ s.url }}" target="_blank" rel="noopener">▶️ Player</a>
+        <button class="btn btn-sm" style="flex:0.7" onclick="duplicateScreen('{{ s.id }}','{{ s.name }}')" title="Screen mit gleicher Playlist & Einstellungen kopieren">⧉ Duplizieren</button>
       </div>
     </div>
     {% endfor %}
   </div>
 </div>
 
+<!-- QR-Modal -->
+<div class="modal-overlay" id="qrModal">
+  <div class="modal">
+    <h3 id="qrName">📱 Player-URL verbinden</h3>
+    <img id="qrImg" alt="QR-Code">
+    <div class="qr-url" id="qrUrl"></div>
+    <div class="hint">Tablet/TV-Kamera auf den Code halten → Player-URL öffnet sich direkt. Der Screen erscheint danach hier mit Live-Status.</div>
+    <button class="btn" onclick="closeQr()">Schließen</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
 <script>
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
 // navigator.clipboard gibt es nur im Secure Context (HTTPS/localhost) - diese
 // App läuft typischerweise per HTTP im LAN, deshalb Fallback über Textarea.
 function fallbackCopy(text){
@@ -103,9 +149,8 @@ function fallbackCopy(text){
   let ok=false;try{ok=document.execCommand('copy')}catch(e){}
   ta.remove();return ok;
 }
-function copyUrl(url){
-  const el=event.currentTarget;const old=el.textContent;
-  const done=()=>{el.textContent='✅ Kopiert!';setTimeout(()=>{el.textContent=old},1200)};
+function copyUrl(url,el){
+  const done=()=>{const old=el.textContent;el.textContent='✅ Kopiert!';setTimeout(()=>{el.textContent=old},1200)};
   if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(url).then(done).catch(()=>{fallbackCopy(url)&&done()})}
   else fallbackCopy(url)&&done();
 }
@@ -114,6 +159,16 @@ function handle401(r){
   return false;
 }
 
+function showQr(id,name,url){
+  document.getElementById('qrName').textContent='📱 '+name+' verbinden';
+  document.getElementById('qrImg').src='/api/screens/'+encodeURIComponent(id)+'/qr.png?'+Date.now();
+  document.getElementById('qrUrl').textContent=url;
+  document.getElementById('qrModal').classList.add('show');
+}
+function closeQr(){document.getElementById('qrModal').classList.remove('show')}
+document.getElementById('qrModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeQr()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeQr()});
+
 async function createScreen(){
   const input=document.getElementById('newScreenName');
   const name=input.value.trim();
@@ -121,8 +176,8 @@ async function createScreen(){
   try{
     const r=await fetch('/api/screens',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
     if(handle401(r))return;
-    if(r.ok){location.reload()}else{alert('Screen konnte nicht angelegt werden.')}
-  }catch(e){alert('Verbindungsfehler.')}
+    if(r.ok){location.reload()}else{showToast('❌ Screen konnte nicht angelegt werden')}
+  }catch(e){showToast('❌ Verbindungsfehler')}
 }
 
 async function deleteScreen(id,name){
@@ -130,9 +185,44 @@ async function deleteScreen(id,name){
   try{
     const r=await fetch('/api/screens/'+encodeURIComponent(id),{method:'DELETE'});
     if(handle401(r))return;
-    if(r.ok){location.reload()}else{alert('Löschen fehlgeschlagen.')}
-  }catch(e){alert('Verbindungsfehler.')}
+    if(r.ok){location.reload()}else{showToast('❌ Löschen fehlgeschlagen')}
+  }catch(e){showToast('❌ Verbindungsfehler')}
 }
+
+async function duplicateScreen(id,name){
+  try{
+    const r=await fetch('/api/screens/'+encodeURIComponent(id)+'/duplicate',{method:'POST'});
+    if(handle401(r))return;
+    if(r.ok){showToast('⧉ "'+name+'" dupliziert');setTimeout(()=>location.reload(),600)}
+    else{showToast('❌ Duplizieren fehlgeschlagen')}
+  }catch(e){showToast('❌ Verbindungsfehler')}
+}
+
+// ── Live-Status aller Screens (Poll alle 15s, kein Reload nötig) ──
+function fmtSeen(sec){
+  if(sec===null||sec===undefined)return 'nie verbunden';
+  if(sec<90)return 'online';
+  const m=Math.round(sec/60);
+  return 'zuletzt vor '+(m<1?sec+'s':m+' Min.');
+}
+async function refreshStatus(){
+  try{
+    const r=await fetch('/api/screens',{credentials:'include'});
+    if(r.status===401)return;
+    const list=await r.json();
+    list.forEach(s=>{
+      const badge=document.getElementById('badge-'+s.id);
+      const seen=document.getElementById('seen-'+s.id);
+      if(!badge||!seen)return;
+      const online=s.seconds_ago!==null&&s.seconds_ago<90;
+      badge.textContent=online?'● Online':(s.seconds_ago===null?'Nie verbunden':'● Offline');
+      badge.className='badge '+(online?'online':(s.seconds_ago===null?'unknown':'offline'));
+      seen.textContent=fmtSeen(s.seconds_ago);
+    });
+  }catch(e){/* still */}
+}
+refreshStatus();
+setInterval(refreshStatus,15000);
 
 document.getElementById('newScreenName').addEventListener('keydown',e=>{if(e.key==='Enter')createScreen()});
 </script>
