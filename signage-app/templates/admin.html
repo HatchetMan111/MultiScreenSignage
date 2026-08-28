@@ -21,6 +21,8 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
 .eyebrow{font-family:var(--font-mono);font-size:.66rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-soft)}
 
 /* ── Header ── */
+a.brand{transition:opacity .2s}
+a.brand:hover{opacity:.82}
 .header{background:var(--ink);color:#fff;padding:1.1rem 2.5rem;display:flex;justify-content:space-between;align-items:center}
 .brand{display:flex;align-items:center;gap:.7rem}
 .brand-mark{width:2.1rem;height:2.1rem;flex-shrink:0}
@@ -185,14 +187,14 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
 </head>
 <body>
 <div class="header">
-  <div class="brand">
+  <a class="brand" href="/admin" title="Zur Übersicht" style="text-decoration:none;color:inherit">
     <svg class="brand-mark" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
       <rect x="4" y="10" width="24" height="17" rx="3" fill="#25272F" stroke="#3A3D48" stroke-width="1"/>
       <rect x="11" y="16" width="25" height="18" rx="3" fill="#E2A13B"/>
       <path d="M20 22.5L27 26.8V18.2L20 22.5Z" fill="#14161C"/>
     </svg>
     <h1>Digital Signage<span class="tag">Admin</span></h1>
-  </div>
+  </a>
   <div style="display:flex;align-items:center;gap:.3rem">
     <a class="logout" href="/admin/widgets">🧩 Widgets</a>
     <a class="logout" href="/admin/screens">🖥️ Screens</a>

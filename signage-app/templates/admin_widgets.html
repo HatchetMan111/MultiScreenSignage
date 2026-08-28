@@ -16,6 +16,8 @@
 }
 html{font-size:15px}
 body{font-family:var(--font);background:var(--paper);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+a.brand{transition:opacity .2s}
+a.brand:hover{opacity:.82}
 .header{background:var(--ink);color:#fff;padding:1.1rem 2.5rem;display:flex;justify-content:space-between;align-items:center}
 .brand h1{font-size:1.15rem;font-weight:800;letter-spacing:-.01em}
 .brand .tag{display:inline-block;margin-left:.6rem;font-family:var(--font-mono);font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(226,161,59,.4);border-radius:999px;padding:.15rem .55rem;vertical-align:middle}
@@ -57,7 +59,7 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
 </head>
 <body>
 <div class="header">
-  <div class="brand"><h1>Digital Signage<span class="tag">Widgets</span></h1></div>
+  <a class="brand" href="/admin" title="Zur Übersicht" style="text-decoration:none;color:inherit"><h1>Digital Signage<span class="tag">Widgets</span></h1></a>
   <a href="/admin">← Zurück zur Medien-Bibliothek</a>
 </div>
 <div class="container">
