@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  🖼️ Proxmox Digital Signage – One-Click Installer
-#  https://github.com/HatchetMan111/proxmox-signage
+#  https://github.com/HatchetMan111/MultiScreenSignage
 #
 #  Installation (auf Proxmox VE als root):
-#    bash <(curl -s https://raw.githubusercontent.com/HatchetMan111/proxmox-signage/main/install-signage.sh)
+#    bash <(curl -s https://raw.githubusercontent.com/HatchetMan111/MultiScreenSignage/main/install-signage.sh)
 #
 #  Mit Optionen:
 #    bash <(curl -s ...) --id 220 --memory 512 --ip 192.168.1.100/24
@@ -25,7 +25,7 @@
 set -euo pipefail
 
 # ── GitHub-Quelle ───────────────────────────────────────────────────────────
-REPO_RAW="https://raw.githubusercontent.com/HatchetMan111/proxmox-signage/main"
+REPO_RAW="https://raw.githubusercontent.com/HatchetMan111/MultiScreenSignage/main"
 
 # ── Farben & Logging ───────────────────────────────────────────────────────
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'
@@ -109,7 +109,7 @@ usage() {
 🖼️  Proxmox Digital Signage – One-Click Installer
 
 Usage:
-  bash <(curl -s https://raw.githubusercontent.com/HatchetMan111/proxmox-signage/main/install-signage.sh) [OPTIONS]
+  bash <(curl -s https://raw.githubusercontent.com/HatchetMan111/MultiScreenSignage/main/install-signage.sh) [OPTIONS]
 
 Options:
   --id NUM        Container-ID (Default: 210)
@@ -130,7 +130,7 @@ Options:
 
 Examples:
   # Standard-Installation:
-  bash <(curl -s https://raw.githubusercontent.com/HatchetMan111/proxmox-signage/main/install-signage.sh)
+  bash <(curl -s https://raw.githubusercontent.com/HatchetMan111/MultiScreenSignage/main/install-signage.sh)
 
   # Mit eigener IP und mehr RAM:
   bash <(curl -s ...) --id 220 --memory 512 --ip 192.168.1.100/24
@@ -238,15 +238,20 @@ download_app() {
         "app.py"
         "requirements.txt"
         "static/style.css"
+        "static/icon-192.png"
+        "static/icon-512.png"
         "templates/admin.html"
         "templates/login.html"
         "templates/player.html"
+        "templates/admin_widgets.html"
+        "templates/admin_screens.html"
+        "templates/admin_screen_edit.html"
     )
 
     for f in "${files[@]}"; do
         info "  ↓ $f"
         if ! download_file "${base}/${f}" "$TMP_DIR/signage-app/${f}"; then
-            die "Download fehlgeschlagen: $f\n  Repository erreichbar? https://github.com/HatchetMan111/proxmox-signage"
+            die "Download fehlgeschlagen: $f\n  Repository erreichbar? https://github.com/HatchetMan111/MultiScreenSignage"
         fi
     done
 
@@ -464,7 +469,7 @@ setup_container() {
     info "Installiere Python + Flask..."
     pct exec "$CT_ID" -- apt-get update -qq 2>&1 | tail -1
     pct exec "$CT_ID" -- apt-get install -y -qq \
-        python3 python3-pip python3-flask python3-werkzeug python3-pil curl wget \
+        python3 python3-pip python3-flask python3-werkzeug python3-pil python3-qrcode curl wget \
         2>&1 | tail -3
     ok "Python + Flask installiert"
 
@@ -587,7 +592,7 @@ main() {
 
     echo ""
     echo -e "  ${BOLD}🖼️  Proxmox Digital Signage – Installer${NC}"
-    echo -e "  ${CYAN}https://github.com/HatchetMan111/proxmox-signage${NC}"
+    echo -e "  ${CYAN}https://github.com/HatchetMan111/MultiScreenSignage${NC}"
     echo ""
 
     check_prerequisites

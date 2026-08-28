@@ -479,7 +479,7 @@ uz.addEventListener("dragover",e=>{e.preventDefault();uz.classList.add("dragover
 uz.addEventListener("dragleave",()=>uz.classList.remove("dragover"));
 uz.addEventListener("drop",e=>{e.preventDefault();uz.classList.remove("dragover");up(e.dataTransfer.files)});
 fi.addEventListener("change",()=>{up(fi.files);fi.value=""});
-async function up(fs){const fd=new FormData();for(const f of fs)fd.append("file",f);try{const r=await fetch(BASE+"/api/upload",{method:"POST",body:fd,credentials:"include"});if(r.status===401){t("❌ Sitzung abgelaufen – bitte neu einloggen",1);setTimeout(()=>location.href="/admin/login",1500);return}const d=await r.json();let any=false;if(d.files&&d.files.length){t("✅ "+d.files.length+" Datei(en) hochgeladen");any=true}if(d.errors&&d.errors.length){t("⚠️ "+d.errors.join(" · "),1);any=true}if(!any)t("❌ Keine Datei hochgeladen",1);if(d.files&&d.files.length)setTimeout(()=>location.reload(),1400)}catch(e){t("❌ Verbindung",1)}}
+async function up(fs){const fd=new FormData();for(const f of fs)fd.append("file",f);try{const r=await fetch(BASE+"/api/upload",{method:"POST",body:fd,credentials:"include"});if(r.status===401){t("❌ Sitzung abgelaufen – bitte neu einloggen",1);setTimeout(()=>location.href="/admin/login",1500);return}const d=await r.json();let any=false;if(d.files&&d.files.length){t("✅ "+d.files.length+" Datei(en) hochgeladen");any=true}if(d.errors&&d.errors.length){t("⚠️ "+d.errors.join(" · "),1);any=true}if(!any)t("❌ "+(d.message||"Keine Datei hochgeladen"),1);if(d.files&&d.files.length)setTimeout(()=>location.reload(),1400)}catch(e){t("❌ Verbindung",1)}}
 
 // Delete
 async function del(name,btn){if(!confirm(name+" wirklich löschen?"))return;btn.disabled=true;try{const r=await fetch(BASE+"/api/media/"+name,{method:"DELETE",credentials:"include"});if(r.status===401){t("❌ Sitzung abgelaufen – bitte neu einloggen",1);setTimeout(()=>location.href="/admin/login",1500);return}const d=await r.json();if(d.status==="ok"){t("🗑️ Gelöscht");btn.closest(".media-item").remove();const c=document.getElementById("mediaGrid");if(c&&!c.children.length)location.reload()}else t("❌ Fehler",1)}catch(e){t("❌ Verbindung",1)}}
@@ -600,6 +600,7 @@ async function clearSchedule(){
 }
 function closeModal(id){document.getElementById(id).classList.remove("show")}
 document.querySelectorAll(".modal-overlay").forEach(ov=>ov.addEventListener("click",e=>{if(e.target===ov)ov.classList.remove("show")}));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal-overlay.show").forEach(m=>m.classList.remove("show"))});
 
 // Background
 async function saveBg(){try{const secEl=document.getElementById("bgColorSecondary");const body={background_color:document.getElementById("bgColor").value,background_image:document.getElementById("bgImage").value};if(secEl)body.secondary_background_color=secEl.value;const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify(body)});t((await r.json()).status==="ok"?"🎨 Gespeichert":"❌ Fehler")}catch(e){t("❌ Verbindung",1)}}
@@ -608,8 +609,23 @@ async function resetBg(){document.getElementById("bgColor").value="#000000";docu
 // Password
 async function changePw(){const pw=document.getElementById("adminPassword").value,m=document.getElementById("pwMsg");if(pw.length<8){m.textContent="❌ Min. 8 Zeichen";m.style.color="var(--danger)";return}try{const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({admin_password:pw})}),d=await r.json();if(d.status==="ok"){m.innerHTML="✅ Geändert";m.style.color="var(--success)";document.getElementById("adminPassword").value="";setTimeout(()=>location.reload(),1000)}else{m.innerHTML="❌ "+(d.message||"Fehler");m.style.color="var(--danger)"}}catch(e){m.innerHTML="❌ Verbindung";m.style.color="var(--danger)"}}
 
-// Copy URL
-function copyUrl(u){navigator.clipboard.writeText(u).then(()=>t("📋 Kopiert"))}
+// Copy URL - navigator.clipboard existiert nur im Secure Context (HTTPS oder
+// localhost). Diese App läuft typischerweise per HTTP im LAN, deshalb der
+// Fallback über eine temporäre Textarea + execCommand.
+function fallbackCopy(text){
+  const ta=document.createElement("textarea");
+  ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+  document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand("copy")}catch(e){}
+  ta.remove();return ok;
+}
+function copyUrl(u){
+  if(navigator.clipboard&&window.isSecureContext){
+    navigator.clipboard.writeText(u).then(()=>t("📋 Kopiert")).catch(()=>fallbackCopy(u)?t("📋 Kopiert"):t("❌ Kopieren fehlgeschlagen",1));
+  }else{
+    fallbackCopy(u)?t("📋 Kopiert"):t("❌ Kopieren fehlgeschlagen",1);
+  }
+}
 
 // Notfall-Override
 function setEmergencyMode(mode){

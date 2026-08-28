@@ -148,10 +148,14 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;
     // Vom Home-Bildschirm gestartet -> bereits chromelos, kein Overlay nötig
   }else if(isIOS){
     titleEl.textContent='Für Kiosk-Modus: Zum Home-Bildschirm hinzufügen';
-    hintEl.textContent='Teilen-Symbol ⬆️ antippen → "Zum Home-Bildschirm" → Icon von dort öffnen. iOS erlaubt Vollbild für Webseiten nur auf diesem Weg.';
+    hintEl.textContent='Teilen-Symbol ⬆️ antippen → "Zum Home-Bildschirm" → Icon von dort öffnen. iOS erlaubt Vollbild für Webseiten nur auf diesem Weg. Diese Meldung verschwindet auch von selbst – tippen zum Ausblenden.';
     showOverlay();
-    // Auf iOS gibt es keine funktionierende Fullscreen-API - das Overlay
-    // bleibt bewusst stehen (nichts zum Antippen, was etwas bewirken würde).
+    // iOS hat keine Fullscreen-API für Webseiten. Das Overlay darf aber nicht
+    // dauerhaft die Wiedergabe blockieren: antippen blendet es aus (bis zum
+    // Reload), und für unbeaufsichtigte Bildschirme verschwindet es auch
+    // automatisch nach 30 Sekunden.
+    overlay.addEventListener('click',hideOverlay,{once:true});
+    setTimeout(hideOverlay,30000);
   }else{
     updateOverlay();
     overlay.addEventListener('click',function(){
@@ -202,7 +206,7 @@ updateClock();setInterval(updateClock,10000);
 // starten eine zweite, komplett unabhängige Instanz ("secondary") mit eigenem
 // Timer, eigenem Fortschritt, eigener Playlist.
 function createZone(el,key){
-  let items=[],currentIndex=0,displayDuration=8,transitionMode='fade',isTransitioning=false,timer=null,kenBurns=false;
+  let items=[],currentIndex=0,displayDuration=8,transitionMode='fade',isTransitioning=false,timer=null,kenBurns=false,kbApplied=false;
 
   function sizeTextCard(slideEl){
     const card=slideEl.querySelector('.text-card');if(!card)return;
@@ -212,17 +216,44 @@ function createZone(el,key){
     const ic=card.querySelector('.tc-icon');if(ic)ic.style.fontSize=(fs*1.5)+'px';
   }
 
+  // Aktualisiert eine bestehende Text-Slide-Karte direkt im DOM (Text, Farben,
+  // Icon) - dadurch erscheinen Änderungen aus dem Admin bzw. Live-Widget-Updates
+  // (Wetter, Abfahrten, Countdown) sofort, OHNE die Wiedergabe neu zu starten.
+  function refreshTextCard(s,it){
+    let card=s.querySelector('.text-card');
+    if(!card){s.innerHTML='';card=document.createElement('div');card.className='text-card';s.appendChild(card)}
+    card.style.background=it.bg_color||'#111827';card.style.color=it.text_color||'#ffffff';
+    let ic=card.querySelector('.tc-icon');
+    if(it.icon){if(!ic){ic=document.createElement('div');ic.className='tc-icon';card.prepend(ic)}ic.textContent=it.icon}
+    else if(ic)ic.remove();
+    let tx=card.querySelector('.tc-text');
+    if(!tx){tx=document.createElement('div');tx.className='tc-text';card.appendChild(tx)}
+    tx.textContent=it.text||'';
+    sizeTextCard(s);
+  }
+
   function setState(newItems,duration,transition,kb){
     displayDuration=duration;transitionMode=transition;kenBurns=kb;
     el.className='zone zone-'+key+' '+transitionMode;
-    // Läuft bereits dieselbe Playlist (gleiche Dateien, gleiche Reihenfolge)? Dann
-    // nicht neu aufbauen -- sonst würde jeder periodische Refresh (alle 5 Min.) die
-    // laufende Wiedergabe/ein laufendes Video abrupt unterbrechen und auf Slide 1
-    // zurückspringen.
-    const unchanged=items.length===newItems.length&&items.every((it,i)=>it.filename===newItems[i].filename&&it.type===newItems[i].type);
-    if(unchanged&&items.length)return;
+    // Läuft bereits dieselbe Playlist (gleiche Dateien, gleiche Reihenfolge)?
+    // Dann NICHT neu aufbauen -- sonst würde jeder periodische Refresh (30s)
+    // die laufende Wiedergabe/ein laufendes Video abrupt unterbrechen und auf
+    // Slide 1 zurückspringen. Stattdessen nur den Inhalt bestehender Slides
+    // in-place aktualisieren (Text-Slide bearbeitet, Widget-Wert geändert).
+    const kbChanged=kbApplied!==kb;
+    const unchanged=items.length===newItems.length&&
+      items.every((it,i)=>it.filename===newItems[i].filename&&it.type===newItems[i].type);
+    if(unchanged&&items.length&&!kbChanged){
+      newItems.forEach((it,i)=>{
+        const s=el.querySelector('.slide[data-idx="'+i+'"]');if(!s)return;
+        if(it.type==='text')refreshTextCard(s,it);
+        else{const img=s.querySelector('img');if(img&&it.url&&img.src!==it.url)img.src=it.url}
+      });
+      items=newItems;kbApplied=kb;
+      return;
+    }
     clearTimeout(timer);
-    items=newItems;
+    items=newItems;kbApplied=kb;
     el.querySelectorAll('.slide,.no-media').forEach(n=>n.remove());
     if(!items.length){const e=document.createElement('div');e.className='no-media';e.textContent='📺 Keine Medien';el.appendChild(e);return}
     currentIndex=0;isTransitioning=false;
@@ -284,6 +315,7 @@ function ensureZones(layout){
     zoneSecondary=createZone(secEl,'secondary')}
 }
 
+let retryTimer=null;
 async function loadPlaylist(){try{
   const r=await fetch(NEXT_URL);const d=await r.json();
   const layout=(['fullscreen','main_ticker','main_sidebar','split_2up'].includes(d.layout))?d.layout:'fullscreen';
@@ -328,7 +360,11 @@ async function loadPlaylist(){try{
   const duration=d.display_duration||8,transition=d.transition||'fade',kb=d.ken_burns||false;
   zoneMain.setState(byZone.main,duration,transition,kb);
   if(zoneSecondary)zoneSecondary.setState(byZone.secondary,duration,transition,kb);
-}catch(e){console.error(e);setTimeout(loadPlaylist,3000)}}
+}catch(e){console.error(e);
+  // Server kurz nicht erreichbar: genau EIN Retry in 3s anfragen - der
+  // 30s-Poll läuft parallel weiter. Ohne diesen Guard stapeln sich bei
+  // längerem Ausfall beliebig viele parallele Retry-Ketten.
+  if(!retryTimer)retryTimer=setTimeout(()=>{retryTimer=null;loadPlaylist()},3000)}}
 
 loadPlaylist();
 setInterval(loadPlaylist,30*1000);

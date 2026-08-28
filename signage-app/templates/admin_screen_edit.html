@@ -132,6 +132,7 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
 const SCREEN_ID={{ screen_id|tojson }};
 let playlistOrder={{ playlist|tojson }};
 const ALL_MEDIA={{ media|tojson }};
+const SCREEN_ZONES={{ screen_zones|tojson }};
 const ICONS={image:'🖼️',video:'🎬',text:'📝'};
 
 function mediaByName(n){return ALL_MEDIA.find(m=>m.filename===n)}
@@ -142,8 +143,11 @@ function renderLists(){
   plEl.innerHTML='';avEl.innerHTML='';
   playlistOrder.forEach((name,i)=>{
     const m=mediaByName(name)||{filename:name,type:'image'};
+    const inSec=SCREEN_ZONES[name]==='secondary';
     const row=document.createElement('div');row.className='row';
     row.innerHTML=`<span class="pos">${i+1}</span><span class="ic">${ICONS[m.type]||'📄'}</span><span class="nm">${m.filename}</span>
+      ${inSec?'<span class="pos" style="background:#EAF1FE;color:#1D4ED8" title="Läuft im Sekundär-Bereich">◧</span>':''}
+      <button title="${inSec?'Zurück zu Haupt-Bereich':'In Sekundär-Bereich verschieben (nur bei Split-Layouts sichtbar)'}" onclick="toggleZone(${i})">◧</button>
       <button title="Nach oben" ${i===0?'disabled':''} onclick="moveItem(${i},-1)">⬆</button>
       <button title="Nach unten" ${i===playlistOrder.length-1?'disabled':''} onclick="moveItem(${i},1)">⬇</button>
       <button title="Entfernen" onclick="removeItem(${i})">✕</button>`;
@@ -169,21 +173,51 @@ function moveItem(i,dir){
 }
 function removeItem(i){playlistOrder.splice(i,1);renderLists()}
 function addItem(name){playlistOrder.push(name);renderLists()}
+async function toggleZone(i){
+  const name=playlistOrder[i];
+  const to=SCREEN_ZONES[name]==='secondary'?'main':'secondary';
+  try{
+    const r=await fetch('/api/screens/'+encodeURIComponent(SCREEN_ID)+'/zone/'+encodeURIComponent(name),
+      {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone:to})});
+    if(r.status===401){showToast('❌ Sitzung abgelaufen – bitte neu einloggen');setTimeout(()=>location.href='/admin/login',1500);return}
+    const d=await r.json();
+    if(d.status==='ok'){
+      if(to==='secondary')SCREEN_ZONES[name]='secondary';else delete SCREEN_ZONES[name];
+      showToast(to==='secondary'?'◧ In Sekundär-Bereich verschoben':'↩ Zurück zu Haupt-Bereich');
+      renderLists();
+    }else showToast('❌ '+(d.message||'Fehlgeschlagen'));
+  }catch(e){showToast('❌ Verbindung')}
+}
 
 function copyUrl(url){
-  navigator.clipboard?.writeText(url).catch(()=>{});
-  showToast('📋 Link kopiert');
+  const done=()=>showToast('📋 Link kopiert');
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(url).then(done).catch(()=>fallbackCopy(url)&&done())}
+  else fallbackCopy(url)&&done();
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea');
+  ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  ta.remove();return ok;
 }
 function showToast(msg){
   const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'),1600);
+  setTimeout(()=>t.classList.remove('show'),2600);
+}
+function handle401(r){
+  if(r.status===401){showToast('❌ Sitzung abgelaufen – bitte neu einloggen');setTimeout(()=>location.href='/admin/login',1500);return true}
+  return false;
 }
 
 async function renameScreen(){
   const name=document.getElementById('screenName').value.trim();
   if(!name)return;
-  const r=await fetch('/api/screens/'+encodeURIComponent(SCREEN_ID),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
-  showToast(r.ok?'✅ Umbenannt':'❌ Fehlgeschlagen');
+  try{
+    const r=await fetch('/api/screens/'+encodeURIComponent(SCREEN_ID),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+    if(handle401(r))return;
+    showToast(r.ok?'✅ Umbenannt':'❌ Fehlgeschlagen');
+  }catch(e){showToast('❌ Verbindung')}
 }
 
 async function save(){
@@ -199,8 +233,11 @@ async function save(){
     background_color:document.getElementById('bgColor').value,
     secondary_background_color:document.getElementById('bgColor2').value,
   };
-  const r=await fetch('/api/screens/'+encodeURIComponent(SCREEN_ID),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  showToast(r.ok?'✅ Gespeichert':'❌ Speichern fehlgeschlagen');
+  try{
+    const r=await fetch('/api/screens/'+encodeURIComponent(SCREEN_ID),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(handle401(r))return;
+    showToast(r.ok?'✅ Gespeichert':'❌ Speichern fehlgeschlagen');
+  }catch(e){showToast('❌ Verbindung')}
 }
 
 renderLists();

@@ -94,24 +94,44 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
 </div>
 
 <script>
+// navigator.clipboard gibt es nur im Secure Context (HTTPS/localhost) - diese
+// App läuft typischerweise per HTTP im LAN, deshalb Fallback über Textarea.
+function fallbackCopy(text){
+  const ta=document.createElement('textarea');
+  ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  ta.remove();return ok;
+}
 function copyUrl(url){
-  navigator.clipboard?.writeText(url).catch(()=>{});
-  const el=event.currentTarget;const old=el.textContent;el.textContent='✅ Kopiert!';
-  setTimeout(()=>{el.textContent=old},1200);
+  const el=event.currentTarget;const old=el.textContent;
+  const done=()=>{el.textContent='✅ Kopiert!';setTimeout(()=>{el.textContent=old},1200)};
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(url).then(done).catch(()=>{fallbackCopy(url)&&done()})}
+  else fallbackCopy(url)&&done();
+}
+function handle401(r){
+  if(r.status===401){alert('Sitzung abgelaufen – bitte neu einloggen.');location.href='/admin/login';return true}
+  return false;
 }
 
 async function createScreen(){
   const input=document.getElementById('newScreenName');
   const name=input.value.trim();
   if(!name){input.focus();return}
-  const r=await fetch('/api/screens',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
-  if(r.ok){location.reload()}else{alert('Screen konnte nicht angelegt werden.')}
+  try{
+    const r=await fetch('/api/screens',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+    if(handle401(r))return;
+    if(r.ok){location.reload()}else{alert('Screen konnte nicht angelegt werden.')}
+  }catch(e){alert('Verbindungsfehler.')}
 }
 
 async function deleteScreen(id,name){
   if(!confirm('Screen "'+name+'" wirklich löschen? Der zugehörige Player-Link funktioniert danach nicht mehr.'))return;
-  const r=await fetch('/api/screens/'+encodeURIComponent(id),{method:'DELETE'});
-  if(r.ok){location.reload()}else{alert('Löschen fehlgeschlagen.')}
+  try{
+    const r=await fetch('/api/screens/'+encodeURIComponent(id),{method:'DELETE'});
+    if(handle401(r))return;
+    if(r.ok){location.reload()}else{alert('Löschen fehlgeschlagen.')}
+  }catch(e){alert('Verbindungsfehler.')}
 }
 
 document.getElementById('newScreenName').addEventListener('keydown',e=>{if(e.key==='Enter')createScreen()});

@@ -59,7 +59,7 @@ Wir helfen dir, deinen Laden mit verschiedenen Lösungen ins 21. Jahrhundert zu 
 ### 1. Auf Proxmox installieren (als root)
 
 ```bash
-bash <(curl -s https://raw.githubusercontent.com/HatchetMan111/proxmox-signage/main/install-signage.sh)
+bash <(curl -s https://raw.githubusercontent.com/HatchetMan111/MultiScreenSignage/main/install-signage.sh)
 ```
 
 Nach ca. **2 Minuten** erhältst du zwei URLs:
@@ -89,8 +89,8 @@ Tipp für Android-Tablets: [Fully Kiosk Browser](https://www.fully-kiosk.com/) o
 
 ```bash
 # 1. Repository klonen
-git clone https://github.com/HatchetMan111/proxmox-signage.git
-cd proxmox-signage
+git clone https://github.com/HatchetMan111/MultiScreenSignage.git
+cd MultiScreenSignage
 
 # 2. Installations-Script ausführen
 chmod +x install-signage.sh
@@ -217,7 +217,7 @@ Der Player beschneidet Bilder nie – bei falschem Seitenverhältnis entstehen s
 ## 📁 Projekt-Struktur
 
 ```
-proxmox-signage/
+MultiScreenSignage/
 ├── LICENSE                 ← MIT-Lizenz
 ├── README.md               ← Diese Datei
 ├── DESIGN-GUIDE.md         ← 🎨 Design-Richtlinien für Content-Ersteller
@@ -233,6 +233,7 @@ proxmox-signage/
         ├── admin.html            ← Admin-Oberfläche (Standard-Screen)
         ├── admin_screens.html    ← 🖥️ Screens-Übersicht (anlegen/löschen)
         ├── admin_screen_edit.html← 🖥️ Playlist- & Einstellungs-Editor pro Screen
+        ├── admin_widgets.html    ← 🧩 Widgets konfigurieren (Wetter, Countdown, …)
         └── player.html           ← Fullscreen-Player (screen-aware)
 ```
 

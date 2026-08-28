@@ -124,7 +124,7 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
         </div>
         <div class="search-results" id="t_results"></div>
       </div>
-      <div class="setting-row"><label>Ausgewählte Haltestelle</label><input type="text" id="t_station_name" value="{{ transit.station_name }}" placeholder="wird durch Suche gesetzt, oder manuell eintragen" readonly style="background:var(--accent-soft)"></div>
+      <div class="setting-row"><label>Ausgewählte Haltestelle</label><input type="text" id="t_station_name" value="{{ transit.station_name }}" placeholder="wird durch die Suche gesetzt" readonly style="background:var(--accent-soft)"></div>
       <input type="hidden" id="t_station_id" value="{{ transit.station_id }}">
       <div class="setting-row"><label>Anzahl Abfahrten</label><input type="number" id="t_max" value="{{ transit.max_results }}" min="1" max="8"></div>
       <div class="row2">
@@ -172,17 +172,25 @@ body{font-family:var(--font);background:var(--paper);color:var(--ink);line-heigh
 
 <script>
 function toggleBody(id,open){document.getElementById(id).classList.toggle('open',open)}
-function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1600)}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
 async function putJSON(url,body){
   const r=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const ok=r.ok;showToast(ok?'✅ Gespeichert':'❌ Speichern fehlgeschlagen');return ok;
+  if(r.status===401){showToast('❌ Sitzung abgelaufen – bitte neu einloggen');setTimeout(()=>location.href='/admin/login',1500);return false}
+  let d={};try{d=await r.json()}catch(e){}
+  const ok=r.ok&&d.status==='ok';
+  showToast(ok?'✅ Gespeichert':'❌ '+(d.message||'Speichern fehlgeschlagen'));
+  return ok;
 }
+const val=id=>document.getElementById(id).value.trim();
 
 function saveWeather(){
+  const en=document.getElementById('w_enabled').checked;
+  if(en&&(!val('w_lat')||!val('w_lon'))){showToast('❌ Bitte Breiten- und Längengrad eintragen');return}
+  if(en&&(isNaN(parseFloat(val('w_lat')))||isNaN(parseFloat(val('w_lon'))))){showToast('❌ Koordinaten müssen Zahlen sein, z. B. 49.4875');return}
   putJSON('/api/widgets/weather',{
-    enabled:document.getElementById('w_enabled').checked,
-    latitude:document.getElementById('w_lat').value,
-    longitude:document.getElementById('w_lon').value,
+    enabled:en,
+    latitude:val('w_lat'),
+    longitude:val('w_lon'),
     location_name:document.getElementById('w_loc').value,
     unit:document.getElementById('w_unit').value,
     bg_color:document.getElementById('w_bg').value,
@@ -190,8 +198,10 @@ function saveWeather(){
   });
 }
 function saveCountdown(){
+  const en=document.getElementById('c_enabled').checked;
+  if(en&&!val('c_target')){showToast('❌ Bitte ein Ziel-Datum setzen');return}
   putJSON('/api/widgets/countdown',{
-    enabled:document.getElementById('c_enabled').checked,
+    enabled:en,
     label:document.getElementById('c_label').value,
     target_datetime:document.getElementById('c_target').value,
     bg_color:document.getElementById('c_bg').value,
@@ -206,20 +216,23 @@ async function searchStation(){
   resEl.innerHTML='<div class="hint">Suche läuft…</div>';
   try{
     const r=await fetch('/api/widgets/transit/search?q='+encodeURIComponent(q)+'&base_url='+encodeURIComponent(base));
+    if(r.status===401){location.href='/admin/login';return}
     const d=await r.json();
     resEl.innerHTML='';
     if(!d.results||!d.results.length){resEl.innerHTML='<div class="hint">Keine Treffer. Prüfe die API-Basis-URL oder versuch einen anderen Suchbegriff.</div>';return}
     d.results.forEach(loc=>{
       const row=document.createElement('div');row.className='search-result';
       row.innerHTML=`<span>${loc.name}</span><span style="color:var(--ink-faint);font-size:.72rem">${loc.id}</span>`;
-      row.onclick=()=>{document.getElementById('t_station_id').value=loc.id;document.getElementById('t_station_name').value=loc.name;resEl.innerHTML=''};
+      row.onclick=()=>{document.getElementById('t_station_id').value=loc.id;document.getElementById('t_station_name').value=loc.name;resEl.innerHTML='';showToast('🚉 "'+loc.name+'" ausgewählt')};
       resEl.appendChild(row);
     });
   }catch(e){resEl.innerHTML='<div class="hint">Suche fehlgeschlagen.</div>'}
 }
 function saveTransit(){
+  const en=document.getElementById('t_enabled').checked;
+  if(en&&!document.getElementById('t_station_id').value){showToast('❌ Bitte zuerst eine Haltestelle per Suche auswählen');return}
   putJSON('/api/widgets/transit',{
-    enabled:document.getElementById('t_enabled').checked,
+    enabled:en,
     base_url:document.getElementById('t_base').value,
     station_id:document.getElementById('t_station_id').value,
     station_name:document.getElementById('t_station_name').value,
@@ -229,8 +242,11 @@ function saveTransit(){
   });
 }
 function saveQr(){
+  const en=document.getElementById('q_enabled').checked;
+  if(en&&!val('q_url')){showToast('❌ Bitte einen Ziel-Link eintragen');return}
+  if(en&&!/^https?:\/\//i.test(val('q_url'))){showToast('❌ Link muss mit http:// oder https:// beginnen');return}
   putJSON('/api/widgets/qr',{
-    enabled:document.getElementById('q_enabled').checked,
+    enabled:en,
     url:document.getElementById('q_url').value,
     label:document.getElementById('q_label').value,
   });
@@ -245,6 +261,8 @@ function saveRss(){
     text_color:document.getElementById('r_fg').value,
   });
 }
+// Enter in der Stationssuche = suchen
+document.getElementById('t_search')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchStation()}});
 </script>
 </body>
 </html>

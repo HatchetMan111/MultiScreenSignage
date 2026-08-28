@@ -497,9 +497,25 @@ def build_qr_widget_item(config: dict) -> dict | None:
             canvas = Image.new("RGB", (qw + pad * 2, qh + pad * 2 + label_h), "white")
             canvas.paste(qr_img, (pad, pad))
             draw = ImageDraw.Draw(canvas)
-            try:
-                font = ImageFont.truetype("DejaVuSans-Bold.ttf", 32)
-            except Exception:
+            # ImageFont.truetype("DejaVuSans-Bold.ttf") sucht nur im CWD - dort
+            # liegt die Font auf einem Server praktisch nie, deshalb explizit
+            # die üblichen Systempfade durchprobieren, sonst fällt jede
+            # Beschriftung auf die winzige Bitmap-Standardfont zurück.
+            font = None
+            for fp in (
+                "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+                "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
+                "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
+                "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
+                "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+                "C:\\Windows\\Fonts\\arialbd.ttf",
+            ):
+                try:
+                    font = ImageFont.truetype(fp, 32)
+                    break
+                except Exception:
+                    continue
+            if font is None:
                 font = ImageFont.load_default()
             bbox = draw.textbbox((0, 0), label, font=font)
             tw = bbox[2] - bbox[0]
@@ -838,6 +854,11 @@ def login():
                 session["admin_logged_in"] = True
                 session.permanent = True
                 next_url = request.args.get("next") or url_for("admin")
+                # Open-Redirect-Schutz: nur relative Pfade innerhalb der App
+                # erlauben (z. B. /admin) - absolute URLs und protokollrelative
+                # "//evil.com" würden sonst nach dem Login nach außen führen.
+                if not next_url.startswith("/") or next_url.startswith("//"):
+                    next_url = url_for("admin")
                 return redirect(next_url)
             register_login_failure(ip)
             error = "Falsches Passwort"
@@ -862,9 +883,14 @@ def admin():
     for item in media:
         rule = schedules.get(item["filename"])
         item["has_schedule"] = bool(rule)
-        item["expired"] = bool(
-            rule and rule.get("expires") and now.date() > date.fromisoformat(rule["expires"])
-        ) if rule and rule.get("expires") else False
+        item["expired"] = False
+        if rule and rule.get("expires"):
+            # Manuell verbogenes Datum in config.json darf /admin nicht mit
+            # einem 500 abschießen - dann einfach als "nicht abgelaufen" werten.
+            try:
+                item["expired"] = now.date() > date.fromisoformat(rule["expires"])
+            except ValueError:
+                pass
         item["zone"] = zones.get(item["filename"], "main")
 
     # Playlist kann "logisch leer" sein (Zeitplan aktiv, Bereich nie zugewiesen),
@@ -1043,9 +1069,14 @@ def admin_screen_edit(screen_id):
     ordered = [by_name[n] for n in playlist if n in by_name]
     ordered.extend(m for m in media if m["filename"] not in playlist)
     player_url = request.host_url.rstrip("/") + f"/player/{screen_id}"
+    # Zonen müssen pro Screen betrachtet werden - resolve_screen erbt
+    # item_zone vom Standard-Screen, die UI soll aber die echten Werte
+    # DIESES Screens zeigen und ändern.
+    screen_zones = config["screens"][screen_id].get("item_zone", {})
     return render_template(
         "admin_screen_edit.html", screen_id=screen_id, screen=screen,
         media=ordered, playlist=playlist, player_url=player_url,
+        screen_zones=screen_zones,
     )
 
 
@@ -1102,6 +1133,16 @@ def api_delete_media(filename):
             if safe in s.get("playlist", []):
                 s["playlist"] = [f for f in s["playlist"] if f != safe]
             s.get("item_zone", {}).pop(safe, None)
+            if s.get("background_image") == safe:
+                s["background_image"] = ""
+        # Läuft gerade ein Notfall-Override mit genau dieser Datei, würde er
+        # ins Leere zeigen (Player fällt zwar graceful auf Text zurück, aber
+        # das Admin-Banner behauptet weiter, ein Bild würde gezeigt) -
+        # deshalb den Override sauber beenden.
+        if config.get("emergency") and config["emergency"].get("media") == safe:
+            config["emergency"] = None
+        if config.get("background_image") == safe:
+            config["background_image"] = ""
     return jsonify({"status": "ok"})
 
 
@@ -1284,7 +1325,12 @@ def api_set_weather_widget():
                 w["latitude"] = float(data["latitude"])
                 w["longitude"] = float(data["longitude"])
             except (TypeError, ValueError):
-                return jsonify({"status": "error", "message": "Ungültige Koordinaten"}), 400
+                # Konsistenter Fehler-Zustand: Widget nicht aktivieren und
+                # ggf. vorhandenen Playlist-Eintrag entfernen, sonst bliebe
+                # ein "aktiviertes" Widget stehen, das nie erscheint.
+                w["enabled"] = False
+                _purge_pseudo_id(config, WEATHER_WIDGET_ID)
+                return jsonify({"status": "error", "message": "Ungültige Koordinaten (Zahlen erwartet, z. B. 49.4875)"}), 400
         if "location_name" in data:
             w["location_name"] = str(data["location_name"])[:60]
         if data.get("unit") in ("celsius", "fahrenheit"):
@@ -1293,7 +1339,12 @@ def api_set_weather_widget():
             w["bg_color"] = str(data["bg_color"])[:20]
         if "text_color" in data:
             w["text_color"] = str(data["text_color"])[:20]
-        if enabled and w.get("latitude") is not None:
+        if enabled and (w.get("latitude") is None or w.get("longitude") is None):
+            # Ein Widget ohne Koordinaten zu aktivieren würde es unsichtbar
+            # machen (Playlist-Eintrag entsteht nie) - lieber klar ablehnen.
+            w["enabled"] = False
+            return jsonify({"status": "error", "message": "Wetter-Widget braucht Breiten- und Längengrad"}), 400
+        if enabled:
             if WEATHER_WIDGET_ID not in config["playlist"]:
                 config["playlist"].append(WEATHER_WIDGET_ID)
         else:
@@ -1324,7 +1375,10 @@ def api_set_countdown_widget():
             c["bg_color"] = str(data["bg_color"])[:20]
         if "text_color" in data:
             c["text_color"] = str(data["text_color"])[:20]
-        if enabled and c.get("target_datetime"):
+        if enabled and not c.get("target_datetime"):
+            c["enabled"] = False
+            return jsonify({"status": "error", "message": "Countdown-Widget braucht ein Ziel-Datum"}), 400
+        if enabled:
             if COUNTDOWN_WIDGET_ID not in config["playlist"]:
                 config["playlist"].append(COUNTDOWN_WIDGET_ID)
         else:
@@ -1356,7 +1410,10 @@ def api_set_transit_widget():
             t["bg_color"] = str(data["bg_color"])[:20]
         if "text_color" in data:
             t["text_color"] = str(data["text_color"])[:20]
-        if enabled and t.get("station_id"):
+        if enabled and not t.get("station_id"):
+            t["enabled"] = False
+            return jsonify({"status": "error", "message": "ÖPNV-Widget braucht eine Haltestelle (per Suche auswählen)"}), 400
+        if enabled:
             if TRANSIT_WIDGET_ID not in config["playlist"]:
                 config["playlist"].append(TRANSIT_WIDGET_ID)
         else:
@@ -1392,7 +1449,10 @@ def api_set_qr_widget():
             q["bg_color"] = str(data["bg_color"])[:20]
         if "text_color" in data:
             q["text_color"] = str(data["text_color"])[:20]
-        if enabled and q.get("url"):
+        if enabled and not q.get("url"):
+            q["enabled"] = False
+            return jsonify({"status": "error", "message": "QR-Widget braucht einen Ziel-Link"}), 400
+        if enabled:
             if QR_WIDGET_ID not in config["playlist"]:
                 config["playlist"].append(QR_WIDGET_ID)
         else:
@@ -1616,7 +1676,10 @@ def api_playlist():
                 else:
                     config[key] = data[key]
         if "hidden_items" in data:
-            config["hidden_items"] = data["hidden_items"]
+            if isinstance(data["hidden_items"], list):
+                config["hidden_items"] = [Path(str(x)).name for x in data["hidden_items"]][:1000]
+            else:
+                config["hidden_items"] = []
         if "background_color" in data:
             config["background_color"] = data["background_color"]
         if "background_image" in data:
