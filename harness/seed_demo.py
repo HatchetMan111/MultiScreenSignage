@@ -48,6 +48,13 @@ def make_card(filename: str, title: str, subtitle: str, bg: tuple, accent: tuple
 
 def main() -> None:
     MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+    existing_hash = None
+    config_file = DATA_DIR / "config.json"
+    if config_file.exists():
+        try:
+            existing_hash = json.loads(config_file.read_text(encoding="utf-8")).get("admin_password_hash")
+        except Exception:
+            existing_hash = None
     make_card("speisekarte.png", "Tageskarte", "Suppe · Hauptgang · Dessert", (20, 32, 52), (226, 161, 59))
     make_card("getraenke.png", "Getränkekarte", "Kaffee · Tee · Limonade", (15, 52, 48), (120, 200, 170))
     make_card("aktion.png", "Kaffee & Kuchen", "Heute nur 4,90 €", (52, 26, 60), (235, 170, 230))
@@ -67,7 +74,7 @@ def main() -> None:
         "layout": "fullscreen",
         "background_color": "#0b1020",
         "secondary_background_color": "#0b1020",
-        "admin_password_hash": generate_password_hash(PASSWORD),
+        "admin_password_hash": existing_hash or generate_password_hash(PASSWORD),
         "force_password_change": False,
         "playlist": ["speisekarte.png", "text_menue", "aktion.png", "willkommen.png"],
         "text_slides": {
