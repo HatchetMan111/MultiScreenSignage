@@ -394,6 +394,102 @@ def main() -> int:
             for route in auth_routes + player_routes:
                 check_desktop_route(browser, base, route, width, state, check_focus=(width in (1280, 1440)), shots_dir=shots_dir)
 
+        # 3b) Server-Uhr: sekundengenauer Mitlauf, Zeitzone, Vorschau mit Server-Zeit
+        clock_ctx = browser.new_context(viewport={"width": 1440, "height": 900}, storage_state=state)
+        cpage = clock_ctx.new_page()
+        cerrs = attach_error_collectors(cpage)
+        cpage.goto(base + "/admin", wait_until="domcontentloaded")
+        cpage.wait_for_timeout(1200)
+        c1 = cpage.evaluate(
+            "() => ({srv: document.getElementById('serverTimeValue').textContent,"
+            " diff: document.getElementById('serverTimeDiff').textContent})"
+        )
+        cpage.wait_for_timeout(2100)
+        c2 = cpage.evaluate(
+            "() => ({srv: document.getElementById('serverTimeValue').textContent,"
+            " diff: document.getElementById('serverTimeDiff').textContent})"
+        )
+
+        def hms_secs(v: str) -> int:
+            h, m, s = (int(x) for x in v.split(":"))
+            return h * 3600 + m * 60 + s
+
+        delta = (hms_secs(c2["srv"]) - hms_secs(c1["srv"])) % 86400
+        if 1 <= delta <= 3:
+            ok("Server-Zeit tickt sekundengenau weiter (nicht nur alle 15 s)")
+        else:
+            fail("Server-Zeit tickt sekundengenau weiter", f"{c1['srv']} → {c2['srv']}")
+        if "stimmt mit deiner Uhr überein" in c2["diff"]:
+            ok("Server-Zeit meldet Sync mit Browser-Uhr")
+        else:
+            fail("Server-Zeit meldet Sync mit Browser-Uhr", c2["diff"])
+        if "wird geprüft" not in c1["diff"]:
+            ok("Sync-Anzeige sofort nach Laden gefüllt")
+        else:
+            fail("Sync-Anzeige sofort nach Laden gefüllt", c1["diff"])
+        if cerrs:
+            fail("Server-Zeit ohne JS-Fehler", " | ".join(cerrs[:3]))
+        else:
+            ok("Server-Zeit ohne JS-Fehler")
+        clock_ctx.close()
+
+        tz_ctx = browser.new_context(
+            viewport={"width": 1440, "height": 900}, storage_state=state, timezone_id="Pacific/Honolulu"
+        )
+        tz_page = tz_ctx.new_page()
+        tz_errs = attach_error_collectors(tz_page)
+        tz_page.goto(base + "/admin", wait_until="domcontentloaded")
+        tz_fake = tz_page.evaluate(
+            """async () => {
+              const orig = window.fetch;
+              const pad = n => String(n).padStart(2, '0');
+              const bw = new Date(Date.now() + 3600 * 1000);
+              const hh = bw.getUTCHours(), mm = bw.getUTCMinutes();
+              const srvTime = pad(hh) + ':' + pad(mm) + ':' + pad(bw.getUTCSeconds());
+              const iso = bw.getUTCFullYear() + '-' + pad(bw.getUTCMonth() + 1) + '-' + pad(bw.getUTCDate())
+                + 'T' + srvTime + '.000+01:00';
+              const pyWeekday = (bw.getUTCDay() + 6) % 7;
+              const fmt = m => pad(Math.floor((m % 1440) / 60)) + ':' + pad((m % 1440) % 60);
+              const wallMin = hh * 60 + mm;
+              const openStr = fmt(wallMin - 60 + 1440), closeStr = fmt(wallMin + 60 + 1440);
+              window.fetch = async () => ({ok: true, status: 200, json: async () => ({
+                server_time: srvTime, server_now: iso,
+                server_timezone: 'Europe/Berlin', seconds_ago: 1})});
+              await pollServerTime();
+              window.fetch = orig;
+              document.getElementById('ohEnabled').checked = true;
+              const row = document.querySelector('.oh-day-row[data-day="' + pyWeekday + '"]');
+              row.querySelector('.oh-closed').checked = false;
+              row.querySelector('.oh-open').value = openStr;
+              row.querySelector('.oh-close').value = closeStr;
+              updateHoursPreview();
+              return {
+                srv: document.getElementById('serverTimeValue').textContent,
+                srvTime, closeStr,
+                diff: document.getElementById('serverTimeDiff').textContent,
+                preview: document.getElementById('ohPreview').textContent};
+            }"""
+        )
+        expected_close = "Geöffnet bis " + tz_fake["closeStr"] + " Uhr"
+        if abs(hms_secs(tz_fake["srv"]) - hms_secs(tz_fake["srvTime"])) <= 2:
+            ok("Server-Uhr zeigt Server-Wanduhr trotz anderer Browser-Zeitzone")
+        else:
+            fail("Server-Uhr zeigt Server-Wanduhr trotz anderer Browser-Zeitzone", tz_fake["srv"])
+        if ("weicht" in tz_fake["diff"] and "Europe/Berlin" in tz_fake["diff"]
+                and "Pacific/Honolulu" in tz_fake["diff"]):
+            ok("Abweichende Zeitzone wird in der Sync-Anzeige benannt")
+        else:
+            fail("Abweichende Zeitzone wird in der Sync-Anzeige benannt", tz_fake["diff"])
+        if expected_close in tz_fake["preview"]:
+            ok("Öffnungszeiten-Vorschau rechnet mit Server-Zeit, nicht Browser-Zeit")
+        else:
+            fail("Öffnungszeiten-Vorschau rechnet mit Server-Zeit", tz_fake["preview"])
+        if tz_errs:
+            fail("Server-Zeit (andere Zeitzone) ohne JS-Fehler", " | ".join(tz_errs[:3]))
+        else:
+            ok("Server-Zeit (andere Zeitzone) ohne JS-Fehler")
+        tz_ctx.close()
+
         # 4) PWA + Offline
         secure = base.startswith("https://") or any(h in base for h in ("localhost", "127.0.0.1"))
         check_pwa(browser, base, secure)

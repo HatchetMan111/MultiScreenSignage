@@ -20,7 +20,8 @@ from config_store import (
     clamp_int, compute_hours_status, config_transaction, ensure_section,
     is_item_active, load_config, new_screen_id, normalize_playlist, parse_hhmm,
     parse_iso_date, purge_pseudo_id, resolve_screen, screen_target,
-    valid_color, valid_layout, valid_pseudo_ids, valid_transition,
+    server_time_payload, valid_color, valid_layout, valid_pseudo_ids,
+    valid_transition,
 )
 from media import (
     ALLOWED_EXTENSIONS, IMAGE_EXTENSIONS, allowed_file, get_media_files,
@@ -77,14 +78,15 @@ def api_status(screen_id=None):
             return _error("Screen nicht gefunden", 404)
     seen = state.snapshot().get(key)
     now = datetime.now()
-    server_time = now.strftime("%H:%M:%S")
+    payload = server_time_payload(now)
     if seen is None:
-        return jsonify({"last_seen": None, "seconds_ago": None, "server_time": server_time})
-    return jsonify({
+        payload.update({"last_seen": None, "seconds_ago": None})
+        return jsonify(payload)
+    payload.update({
         "last_seen": seen.isoformat(),
         "seconds_ago": round((now - seen).total_seconds()),
-        "server_time": server_time,
     })
+    return jsonify(payload)
 
 
 # ── Medien ──────────────────────────────────────────────────────────────────

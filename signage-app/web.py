@@ -16,7 +16,7 @@ from auth import (
 )
 from config_store import (
     LAYOUT_ALLOWED_ZONES, LAYOUT_LABELS, MEDIA_DIR, VALID_LAYOUTS, ZONE_LABELS,
-    is_item_active, load_config, resolve_screen, valid_layout,
+    is_item_active, load_config, resolve_screen, server_time_payload, valid_layout,
 )
 from media import get_media_files
 
@@ -162,9 +162,13 @@ def admin():
         })
 
     player_url = request.host_url.rstrip("/") + "/player"
+    server_time = server_time_payload(now)
     return render_template("admin.html", media=media, config=config, player_url=player_url,
                            playlist_warnings=playlist_warnings, oh_days=oh_days,
-                           oh_display_mode=oh_display_mode, tray_zones=tray_zones)
+                           oh_display_mode=oh_display_mode, tray_zones=tray_zones,
+                           server_time=server_time["server_time"],
+                           server_timezone=server_time["server_timezone"],
+                           server_now=server_time["server_now"])
 
 
 @web.route("/admin/widgets")

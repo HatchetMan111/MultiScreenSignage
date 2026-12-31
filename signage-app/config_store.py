@@ -25,6 +25,32 @@ DATA_DIR = Path(os.environ.get("SIGNAGE_DATA_DIR", str(APP_DIR))).resolve()
 MEDIA_DIR = DATA_DIR / "media"
 CONFIG_FILE = DATA_DIR / "config.json"
 
+
+def server_timezone_label() -> str:
+    """Anzeigename der Container-Zeitzone (IANA-Name, sonst Kürzel/Offset)."""
+    try:
+        lines = Path("/etc/timezone").read_text(encoding="utf-8").splitlines()
+        if lines and lines[0].strip():
+            return lines[0].strip()
+    except OSError:
+        pass
+    now = datetime.now().astimezone()
+    return now.tzname() or now.strftime("UTC%z")
+
+
+def server_time_payload(now: datetime | None = None) -> dict:
+    """Uhrzeit des Servers inkl. Zeitzone und ISO-Zeitstempel mit Millisekunden.
+
+    Die Admin-UI tickt damit sekundengenau weiter (statt nur alle 15 s zu
+    springen) und kann die Abweichung zur Browser-Uhr ehrlich anzeigen.
+    """
+    aware = (now or datetime.now()).astimezone()
+    return {
+        "server_time": aware.strftime("%H:%M:%S"),
+        "server_timezone": server_timezone_label(),
+        "server_now": aware.isoformat(timespec="milliseconds"),
+    }
+
 # Widget-Pseudo-IDs: keine Dateien, sondern dynamisch erzeugte Slides.
 HOURS_WIDGET_ID = "__hours_widget__"
 WEATHER_WIDGET_ID = "__widget_weather__"

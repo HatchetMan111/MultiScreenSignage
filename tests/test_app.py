@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import io
+import re
 from datetime import datetime
 
 import pytest
@@ -558,6 +559,23 @@ def test_status_endpoint(auth_client):
     after = auth_client.get("/api/status").get_json()
     assert after["seconds_ago"] is not None and after["seconds_ago"] >= 0
     assert auth_client.get("/api/status/scr_unbekannt").status_code == 404
+
+
+def test_status_exposes_server_time_timezone_and_iso_offset(auth_client):
+    data = auth_client.get("/api/status").get_json()
+    assert re.match(r"^\d{2}:\d{2}:\d{2}$", data["server_time"])
+    assert data["server_timezone"]
+    assert re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}$", data["server_now"])
+    assert data["seconds_ago"] is None
+
+
+def test_admin_renders_initial_server_time_and_sync_data(auth_client):
+    html = auth_client.get("/admin").get_data(as_text=True)
+    assert re.search(r'id="serverTimeValue">\d{2}:\d{2}:\d{2}<', html)
+    assert "data-server-now=" in html
+    assert "data-server-tz=" in html
+    assert 'id="serverTimeValue">–<' not in html
+    assert "pollServerTime" in html and "applyServerClock" in html
 
 
 # ── Seiten / UI-Verträge ────────────────────────────────────────────────────
