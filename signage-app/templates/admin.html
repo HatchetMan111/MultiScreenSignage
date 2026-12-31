@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Digital Signage – Admin</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<title>MultiScreenSignage – Admin</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='icon-192.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -146,7 +148,7 @@ a.brand:hover{opacity:.82}
 .text-slide-modal-btn{display:none} /* Platzhalter entfernt, Aktion sitzt jetzt in .toolbar */
 
 .layout-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-bottom:.9rem}
-.layout-option{border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:.6rem;cursor:pointer;text-align:center;transition:all .15s;background:var(--panel)}
+.layout-option{border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:.6rem;cursor:pointer;text-align:center;transition:all .15s;background:var(--panel);font:inherit;color:inherit;width:100%}
 .layout-option:hover{border-color:var(--accent)}
 .layout-option.active{border-color:var(--accent);background:var(--accent-soft)}
 .layout-option .diagram{width:100%;height:2.5rem;background:var(--paper);border-radius:5px;overflow:hidden;display:flex;margin-bottom:.45rem;border:1px solid var(--line-soft);gap:2px;padding:2px}
@@ -249,17 +251,19 @@ a.brand:hover{opacity:.82}
             <span>{{ m.text }}</span>
           </div>
           {% else %}
-          <img class="thumb" src="{{ m.url if m.url else url_for('serve_media', filename=m.filename) }}" alt="{{ m.filename }}" loading="lazy">
+          <img class="thumb" src="{{ m.url if m.url else '/media/' + m.filename }}" alt="{{ m.filename }}" loading="lazy">
           {% endif %}
           <div class="info">
             <span class="frame-no">{{ '%02d'|format(loop.index) }}</span>
-            <button class="act-btn" onclick="toggleHide('{{ m.filename }}')" title="{{ 'Ausgeblendet' if m.filename in hidden else 'Ausblenden' }}">{{ '🚫' if m.filename in hidden else '👁️' }}</button>
-            <button class="act-btn" onclick="openSchedule('{{ m.filename }}')" title="Zeitplan / Ablaufdatum">⏰</button>
-            {% if m.type == "text" %}
-            <button class="act-btn" onclick="openTextSlideModal('{{ m.filename }}')" title="Text bearbeiten">✏️</button>
+            <button type="button" class="act-btn" data-action="hide" onclick="toggleHide(this.closest('.media-item').dataset.filename)" title="{{ 'Ausgeblendet' if m.filename in hidden else 'Ausblenden' }}" aria-label="{{ 'Einblenden' if m.filename in hidden else 'Ausblenden' }}">{{ '🚫' if m.filename in hidden else '👁️' }}</button>
+            <button type="button" class="act-btn" onclick="openSchedule(this.closest('.media-item').dataset.filename)" title="Zeitplan / Ablaufdatum" aria-label="Zeitplan bearbeiten">⏰</button>
+            {% if m.editable %}
+            <button type="button" class="act-btn" onclick="openTextSlideModal(this.closest('.media-item').dataset.filename)" title="Text bearbeiten" aria-label="Text bearbeiten">✏️</button>
             {% endif %}
             <span class="name" title="{{ m.filename }}">{{ m.filename_label or (m.text if m.type=="text" else m.filename) }}</span>
-            <button class="act-btn" onclick="del('{{ m.filename }}',this)" title="Löschen">✕</button>
+            {% if m.deletable %}
+            <button type="button" class="act-btn" onclick="del(this.closest('.media-item').dataset.filename,this)" title="Löschen" aria-label="Löschen">✕</button>
+            {% endif %}
           </div>
         </div>
         {% endfor %}
@@ -287,11 +291,11 @@ a.brand:hover{opacity:.82}
           {% elif m.type == 'video' %}
           <div class="zc-video-badge">🎬</div>
           {% else %}
-          <img class="zc-thumb" src="{{ m.url if m.url else url_for('serve_media', filename=m.filename) }}" loading="lazy">
+          <img class="zc-thumb" src="{{ m.url if m.url else '/media/' + m.filename }}" alt="{{ m.filename }}" loading="lazy">
           {% endif %}
           <div class="zc-info">
             <span class="zc-name" title="{{ m.filename }}">{{ m.text if m.type=='text' else m.filename }}</span>
-            <button class="zc-back" onclick="assignZone('{{ m.filename }}','main')" title="Zurück zu Haupt">↩</button>
+            <button type="button" class="zc-back" onclick="assignZone(this.closest('.zone-chip').dataset.filename,'main')" title="Zurück zu Haupt" aria-label="Zurück zum Haupt-Bereich">↩</button>
           </div>
         </div>
         {% endif %}{% endfor %}
@@ -315,18 +319,18 @@ a.brand:hover{opacity:.82}
           <button type="button" class="ts-tpl" onclick="document.getElementById('emergencyText').value='❄️ Wegen Wetter heute geschlossen'">❄️ Wetter</button>
         </div>
         <textarea id="emergencyText" maxlength="200" placeholder="z. B. Wegen Wasserschaden heute geschlossen" style="width:100%;padding:.6rem .7rem;border:1.5px solid var(--line);border-radius:8px;font-size:.85rem;font-family:var(--font);resize:vertical;min-height:60px;background:var(--paper)"></textarea>
-        <button onclick="activateEmergency()" class="btn" style="background:#dc2626;margin-top:.6rem;width:100%">🚨 Sofort aktivieren</button>
+        <button type="button" onclick="activateEmergency(this)" class="btn" style="background:#dc2626;margin-top:.6rem;width:100%">🚨 Sofort aktivieren</button>
       </div>
       <div id="emgImagePanel" style="display:none">
         <p class="hint" style="margin-bottom:.6rem">Eigenes Motiv (z. B. in Canva gestaltet) hochladen und sofort als Vollbild-Notfallmeldung anzeigen. Landet danach in deiner Medien-Bibliothek, läuft aber nicht in der normalen Playlist mit.</p>
         <input type="file" id="emergencyFileInput" accept=".jpg,.jpeg,.png,.gif,.webp,.bmp,.mp4,.webm,.mov" style="display:none">
         <button type="button" onclick="document.getElementById('emergencyFileInput').click()" class="btn" style="width:100%;margin-bottom:.7rem">📤 Neu hochladen & sofort aktivieren</button>
-        <label class="field-label">Oder bereits vorhandenes Medium</label>
+        <label class="field-label" for="emergencyImageSelect">Oder bereits vorhandenes Medium</label>
         <select id="emergencyImageSelect" style="width:100%;padding:.5rem .7rem;border:1.5px solid var(--line);border-radius:8px;font-size:.85rem;background:var(--paper);font-family:var(--font)">
           <option value="">– auswählen –</option>
           {% for m in media %}{% if m.type in ('image','video') %}<option value="{{ m.filename }}">{{ m.filename }}</option>{% endif %}{% endfor %}
         </select>
-        <button onclick="activateEmergencyMedia()" class="btn" style="background:#dc2626;margin-top:.6rem;width:100%">🚨 Sofort aktivieren</button>
+        <button type="button" onclick="activateEmergencyMedia(this)" class="btn" style="background:#dc2626;margin-top:.6rem;width:100%">🚨 Sofort aktivieren</button>
       </div>
     </div>
     {% endif %}
@@ -338,59 +342,59 @@ a.brand:hover{opacity:.82}
     </div>
     <div class="card">
       <h3><span class="ic">⚙️</span> Wiedergabe</h3>
-      <div class="setting-row"><label>Anzeigedauer (Sek.)</label><input type="number" id="duration" value="{{ config.display_duration }}" min="1" max="3600"></div>
-      <div class="setting-row"><label>Übergang</label><select id="transition"><option value="fade"{% if config.transition=="fade" %} selected{% endif %}>Fade</option><option value="slide"{% if config.transition=="slide" %} selected{% endif %}>Slide</option><option value="none"{% if config.transition=="none" %} selected{% endif %}>Keiner</option></select></div>
+      <div class="setting-row"><label for="duration">Anzeigedauer (Sek.)</label><input type="number" id="duration" value="{{ config.display_duration }}" min="1" max="3600"></div>
+      <div class="setting-row"><label for="transition">Übergang</label><select id="transition"><option value="fade"{% if config.transition=="fade" %} selected{% endif %}>Fade</option><option value="slide"{% if config.transition=="slide" %} selected{% endif %}>Slide</option><option value="none"{% if config.transition=="none" %} selected{% endif %}>Keiner</option></select></div>
       <label class="switch-row"><span class="switch"><input type="checkbox" id="shuffle"{% if config.shuffle %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Zufallswiedergabe</span></label>
       <label class="switch-row"><span class="switch"><input type="checkbox" id="showClock"{% if config.show_clock %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Uhr anzeigen</span></label>
       <label class="switch-row"><span class="switch"><input type="checkbox" id="showFilename"{% if config.show_filename %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Dateiname anzeigen</span></label>
       <label class="switch-row"><span class="switch"><input type="checkbox" id="kenBurns"{% if config.ken_burns %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Ken-Burns-Effekt</span></label>
-      <div style="margin-top:1.1rem"><button onclick="saveSettings()" class="btn btn-accent">💾 Speichern</button></div>
+      <div style="margin-top:1.1rem"><button type="button" onclick="saveSettings(this)" class="btn btn-accent">💾 Speichern</button></div>
     </div>
     <div class="card">
       <h3><span class="ic">🖥️</span> Layout</h3>
       <div class="layout-grid" id="layoutGrid">
-        <div class="layout-option{% if not config.layout or config.layout=='fullscreen' %} active{% endif %}" onclick="setLayout('fullscreen')">
-          <div class="diagram"><div class="z z-main" style="width:100%"></div></div>
+        <button type="button" class="layout-option{% if not config.layout or config.layout=='fullscreen' %} active{% endif %}" onclick="setLayout('fullscreen',this)">
+          <span class="diagram"><span class="z z-main" style="width:100%"></span></span>
           <span>Vollbild</span>
-        </div>
-        <div class="layout-option{% if config.layout=='main_ticker' %} active{% endif %}" onclick="setLayout('main_ticker')">
-          <div class="diagram" style="flex-direction:column"><div class="z z-main" style="height:74%"></div><div class="z" style="height:26%"></div></div>
+        </button>
+        <button type="button" class="layout-option{% if config.layout=='main_ticker' %} active{% endif %}" onclick="setLayout('main_ticker',this)">
+          <span class="diagram" style="flex-direction:column"><span class="z z-main" style="height:74%"></span><span class="z" style="height:26%"></span></span>
           <span>Haupt + Ticker</span>
-        </div>
-        <div class="layout-option{% if config.layout=='main_sidebar' %} active{% endif %}" onclick="setLayout('main_sidebar')">
-          <div class="diagram"><div class="z z-main" style="width:70%"></div><div class="z" style="width:30%"></div></div>
+        </button>
+        <button type="button" class="layout-option{% if config.layout=='main_sidebar' %} active{% endif %}" onclick="setLayout('main_sidebar',this)">
+          <span class="diagram"><span class="z z-main" style="width:70%"></span><span class="z" style="width:30%"></span></span>
           <span>Haupt + Seite</span>
-        </div>
-        <div class="layout-option{% if config.layout=='split_2up' %} active{% endif %}" onclick="setLayout('split_2up')">
-          <div class="diagram"><div class="z z-main" style="width:50%"></div><div class="z" style="width:50%"></div></div>
+        </button>
+        <button type="button" class="layout-option{% if config.layout=='split_2up' %} active{% endif %}" onclick="setLayout('split_2up',this)">
+          <span class="diagram"><span class="z z-main" style="width:50%"></span><span class="z" style="width:50%"></span></span>
           <span>2er-Split</span>
-        </div>
-        <div class="layout-option{% if config.layout=='grid_4' %} active{% endif %}" onclick="setLayout('grid_4')">
-          <div class="diagram" style="flex-wrap:wrap">
-            <div class="z z-main" style="width:calc(50% - 1px);height:calc(50% - 1px)"></div>
-            <div class="z" style="width:calc(50% - 1px);height:calc(50% - 1px)"></div>
-            <div class="z" style="width:calc(50% - 1px);height:calc(50% - 1px)"></div>
-            <div class="z" style="width:calc(50% - 1px);height:calc(50% - 1px)"></div>
-          </div>
+        </button>
+        <button type="button" class="layout-option{% if config.layout=='grid_4' %} active{% endif %}" onclick="setLayout('grid_4',this)">
+          <span class="diagram" style="flex-wrap:wrap">
+            <span class="z z-main" style="width:calc(50% - 1px);height:calc(50% - 1px)"></span>
+            <span class="z" style="width:calc(50% - 1px);height:calc(50% - 1px)"></span>
+            <span class="z" style="width:calc(50% - 1px);height:calc(50% - 1px)"></span>
+            <span class="z" style="width:calc(50% - 1px);height:calc(50% - 1px)"></span>
+          </span>
           <span>2×2-Raster</span>
-        </div>
+        </button>
       </div>
       <p class="hint">Bei Split-Layouts erscheint unten im Medien-Bereich ein Feld, im 2×2-Raster drei – zieh Medien einfach hinein, damit sie im jeweiligen Bildschirmbereich laufen. Ideal für mehrere Speisekarten/Infos nebeneinander.</p>
     </div>
     <div class="card">
       <h3><span class="ic">🎨</span> Player-Hintergrund</h3>
-      <div class="setting-row"><label>{{ 'Haupt-Hintergrundfarbe' if config.layout and config.layout != 'fullscreen' else 'Farbe' }}</label><input type="color" id="bgColor" value="{{ config.background_color or '#000000' }}"></div>
-      <div class="setting-row"><label>Hintergrundbild</label><select id="bgImage"><option value="">– Kein Bild –</option>{% for m in media %}{% if m.type=="image" %}<option value="{{ m.filename }}"{% if config.background_image==m.filename %} selected{% endif %}>{{ m.filename }}</option>{% endif %}{% endfor %}</select></div>
+      <div class="setting-row"><label for="bgColor">{{ 'Haupt-Hintergrundfarbe' if config.layout and config.layout != 'fullscreen' else 'Farbe' }}</label><input type="color" id="bgColor" value="{{ config.background_color or '#000000' }}"></div>
+      <div class="setting-row"><label for="bgImage">Hintergrundbild</label><select id="bgImage"><option value="">– Kein Bild –</option>{% for m in media %}{% if m.type=="image" %}<option value="{{ m.filename }}"{% if config.background_image==m.filename %} selected{% endif %}>{{ m.filename }}</option>{% endif %}{% endfor %}</select></div>
       {% if config.layout and config.layout != 'fullscreen' %}
-      <div class="setting-row"><label>Sekundär-Hintergrundfarbe</label><input type="color" id="bgColorSecondary" value="{{ config.secondary_background_color or '#000000' }}"></div>
+      <div class="setting-row"><label for="bgColorSecondary">Sekundär-Hintergrundfarbe</label><input type="color" id="bgColorSecondary" value="{{ config.secondary_background_color or '#000000' }}"></div>
       {% endif %}
-      <div class="btn-row"><button onclick="saveBg()" class="btn btn-accent">💾 Speichern</button><button onclick="resetBg()" class="btn" style="background:var(--ink-faint)">Zurücksetzen</button></div>
+      <div class="btn-row"><button type="button" onclick="saveBg(this)" class="btn btn-accent">💾 Speichern</button><button type="button" onclick="resetBg(this)" class="btn" style="background:var(--ink-faint)">Zurücksetzen</button></div>
     </div>
     <div class="card">
       <h3><span class="ic">🕐</span> Öffnungszeiten</h3>
       <label class="switch-row"><span class="switch"><input type="checkbox" id="ohEnabled"{% if config.opening_hours.enabled %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Widget aktivieren</span></label>
       <div class="setting-row" style="margin-top:.5rem">
-        <label>Anzeige als</label>
+        <label for="ohDisplayMode">Anzeige als</label>
         <select id="ohDisplayMode">
           <option value="banner"{% if oh_display_mode != 'slide' and oh_display_mode != 'off' %} selected{% endif %}>📍 Banner (immer sichtbar, unten)</option>
           <option value="slide"{% if oh_display_mode == 'slide' %} selected{% endif %}>🔄 Rotierendes Element (wie ein Slide)</option>
@@ -400,21 +404,21 @@ a.brand:hover{opacity:.82}
       <div id="ohDays" style="margin-top:.5rem">
         {% for d in oh_days %}
         <div class="oh-day-row" data-day="{{ d.idx }}" style="display:flex;align-items:center;gap:.4rem;margin-bottom:.4rem">
-          <span style="width:1.6rem;font-size:.78rem;font-weight:600;color:var(--ink-soft);flex-shrink:0">{{ d.label }}</span>
-          <input type="time" class="oh-open" value="{{ d.open }}"{% if d.closed %} disabled{% endif %} style="flex:1;min-width:0;padding:.3rem .4rem;border:1.5px solid var(--line);border-radius:6px;font-size:.76rem;background:var(--paper);font-family:var(--font)">
-          <span style="color:var(--ink-faint);font-size:.76rem">–</span>
-          <input type="time" class="oh-close" value="{{ d.close }}"{% if d.closed %} disabled{% endif %} style="flex:1;min-width:0;padding:.3rem .4rem;border:1.5px solid var(--line);border-radius:6px;font-size:.76rem;background:var(--paper);font-family:var(--font)">
-          <label style="display:flex;align-items:center;gap:.2rem;font-size:.7rem;color:var(--ink-faint);white-space:nowrap;flex-shrink:0"><input type="checkbox" class="oh-closed"{% if d.closed %} checked{% endif %} onchange="toggleOhRow(this)"> zu</label>
+          <span style="width:1.6rem;font-size:.78rem;font-weight:600;color:var(--ink-soft);flex-shrink:0" id="oh-label-{{ d.idx }}">{{ d.label }}</span>
+          <input type="time" class="oh-open" aria-label="Öffnungszeit {{ d.label }}" value="{{ d.open }}"{% if d.closed %} disabled{% endif %} style="flex:1;min-width:0;padding:.3rem .4rem;border:1.5px solid var(--line);border-radius:6px;font-size:.76rem;background:var(--paper);font-family:var(--font)">
+          <span style="color:var(--ink-faint);font-size:.76rem" aria-hidden="true">–</span>
+          <input type="time" class="oh-close" aria-label="Schließzeit {{ d.label }}" value="{{ d.close }}"{% if d.closed %} disabled{% endif %} style="flex:1;min-width:0;padding:.3rem .4rem;border:1.5px solid var(--line);border-radius:6px;font-size:.76rem;background:var(--paper);font-family:var(--font)">
+          <label style="display:flex;align-items:center;gap:.2rem;font-size:.7rem;color:var(--ink-faint);white-space:nowrap;flex-shrink:0"><input type="checkbox" class="oh-closed" aria-label="{{ d.label }} geschlossen"{% if d.closed %} checked{% endif %} onchange="toggleOhRow(this)"> zu</label>
         </div>
         {% endfor %}
       </div>
       <div id="ohPreview" style="font-size:.76rem;color:var(--ink-soft);background:var(--paper);border-radius:6px;padding:.5rem .7rem;margin-top:.4rem"></div>
       <div id="serverTimeInfo" style="font-size:.72rem;color:var(--ink-faint);margin-top:.4rem">🕐 Server-Zeit: <span id="serverTimeValue">–</span> <span style="cursor:help" title="Stimmt diese Uhrzeit nicht mit deiner tatsächlichen Ortszeit überein, rechnet das Widget falsch. Bei Proxmox-LXC-Containern hilft: pct set &lt;ID&gt; --timezone host">ⓘ stimmt das mit deiner Uhr überein?</span></div>
-      <button onclick="saveOpeningHours()" class="btn btn-accent" style="margin-top:.5rem;width:100%">💾 Speichern</button>
+      <button type="button" onclick="saveOpeningHours(this)" class="btn btn-accent" style="margin-top:.5rem;width:100%">💾 Speichern</button>
     </div>
     <div class="card">
       <h3><span class="ic">🔑</span> Passwort ändern</h3>
-      <div class="setting-row"><label>Neues Passwort (min. 8 Zeichen)</label><div class="pw-row"><input type="password" id="adminPassword" placeholder="••••••"><button onclick="changePw()" class="btn">Speichern</button></div><div class="pw-msg" id="pwMsg"></div></div>
+      <div class="setting-row"><label for="adminPassword">Neues Passwort (min. 12 Zeichen)</label><div class="pw-row"><input type="password" id="adminPassword" autocomplete="new-password" placeholder="••••••••••••" minlength="12"><button type="button" onclick="changePw(this)" class="btn">Speichern</button></div><div class="pw-msg" id="pwMsg" role="status" aria-live="polite"></div></div>
     </div>
   </aside>
 </div>
@@ -430,17 +434,17 @@ a.brand:hover{opacity:.82}
       <button type="button" class="ts-tpl" onclick="applyTemplate('🎉','Sonderangebot – fragt uns!','#7c3aed')">🎉 Angebot</button>
       <button type="button" class="ts-tpl" onclick="applyTemplate('🎄','Feiertagsöffnungszeiten beachten','#0f766e')">🎄 Feiertage</button>
     </div>
-    <label class="field-label">Text (max. 280 Zeichen)</label>
+    <label class="field-label" for="tsText">Text (max. 280 Zeichen)</label>
     <textarea id="tsText" maxlength="280" placeholder="z. B. Heute geschlossen – Inventur"></textarea>
     <div class="row2">
-      <div><label class="field-label">Hintergrundfarbe</label><input type="color" id="tsBg" value="#111827" style="width:100%;height:38px;border:1.5px solid var(--line);border-radius:8px;padding:2px;cursor:pointer"></div>
-      <div><label class="field-label">Textfarbe</label><input type="color" id="tsColor" value="#ffffff" style="width:100%;height:38px;border:1.5px solid var(--line);border-radius:8px;padding:2px;cursor:pointer"></div>
+      <div><label class="field-label" for="tsBg">Hintergrundfarbe</label><input type="color" id="tsBg" value="#111827" style="width:100%;height:38px;border:1.5px solid var(--line);border-radius:8px;padding:2px;cursor:pointer"></div>
+      <div><label class="field-label" for="tsColor">Textfarbe</label><input type="color" id="tsColor" value="#ffffff" style="width:100%;height:38px;border:1.5px solid var(--line);border-radius:8px;padding:2px;cursor:pointer"></div>
     </div>
-    <label class="field-label">Icon / Emoji (optional)</label>
+    <label class="field-label" for="tsIcon">Icon / Emoji (optional)</label>
     <input type="text" id="tsIcon" maxlength="8" placeholder="z. B. 🚫 oder ☕">
     <div class="modal-actions">
-      <button class="btn btn-cancel" onclick="closeModal('textSlideModal')">Abbrechen</button>
-      <button class="btn btn-accent" onclick="submitTextSlide()">💾 Speichern</button>
+      <button type="button" class="btn btn-cancel" onclick="closeModal('textSlideModal')">Abbrechen</button>
+      <button type="button" class="btn btn-accent" onclick="submitTextSlide(this)">💾 Speichern</button>
     </div>
   </div>
 </div>
@@ -450,7 +454,7 @@ a.brand:hover{opacity:.82}
   <div class="modal">
     <h3>⏰ Zeitplan & Ablauf</h3>
     <input type="hidden" id="schKey" value="">
-    <label class="field-label">Bereich (nur bei geteilten Layouts relevant)</label>
+    <label class="field-label" for="schZone">Bereich (nur bei geteilten Layouts relevant)</label>
     <select id="schZone">
       <option value="main">Haupt</option>
       <option value="secondary">Sekundär</option>
@@ -468,17 +472,17 @@ a.brand:hover{opacity:.82}
       <label>So<input type="checkbox" class="wd" value="6"></label>
     </div>
     <div class="row2">
-      <div><label class="field-label">Von</label><input type="time" id="schStart"></div>
-      <div><label class="field-label">Bis</label><input type="time" id="schEnd"></div>
+      <div><label class="field-label" for="schStart">Von</label><input type="time" id="schStart"></div>
+      <div><label class="field-label" for="schEnd">Bis</label><input type="time" id="schEnd"></div>
     </div>
     <div class="hint">Beide Uhrzeiten leer lassen = ganztägig</div>
-    <label class="field-label">Ablaufdatum (optional)</label>
+    <label class="field-label" for="schExpires">Ablaufdatum (optional)</label>
     <input type="date" id="schExpires">
     <div class="hint">Danach wird das Element automatisch aus der Wiedergabe genommen (bleibt aber in der Verwaltung sichtbar)</div>
     <div class="modal-actions">
-      <button class="btn btn-danger" onclick="clearSchedule()">🗑️ Entfernen</button>
-      <button class="btn btn-cancel" onclick="closeModal('scheduleModal')">Abbrechen</button>
-      <button class="btn btn-accent" onclick="saveSchedule()">💾 Speichern</button>
+      <button type="button" class="btn btn-danger" onclick="clearSchedule(this)">🗑️ Entfernen</button>
+      <button type="button" class="btn btn-cancel" onclick="closeModal('scheduleModal')">Abbrechen</button>
+      <button type="button" class="btn btn-accent" onclick="saveSchedule(this)">💾 Speichern</button>
     </div>
   </div>
 </div>
@@ -491,24 +495,90 @@ const CURRENT_LAYOUT = {{ (config.layout or 'fullscreen')|tojson }};
 </script>
 
 <script>
-"use strict";const BASE=location.origin;let dragSrc=null,dragSrcFilename=null;
+"use strict";
+const BASE=location.origin;
+let dragSrc=null,dragSrcFilename=null;
 
-// Upload
+// ── Helfer ──────────────────────────────────────────────────────────────
+function t(txt,err){
+  const d=document.createElement("div");
+  d.className="toast"+(err?" err":"");
+  d.setAttribute("role","status");
+  d.textContent=txt;
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),3200);
+}
+function handle401(r){
+  if(r.status===401){
+    t("❌ Sitzung abgelaufen – bitte neu einloggen",1);
+    setTimeout(()=>location.href="/admin/login",1200);
+    return true;
+  }
+  return false;
+}
+async function api(url,options){
+  const r=await fetch(BASE+url,Object.assign({credentials:"include"},options||{}));
+  if(handle401(r))throw new Error("Sitzung abgelaufen");
+  let data={};
+  try{data=await r.json()}catch(e){}
+  if(!r.ok||data.status==="error"){
+    throw new Error(data.message||("Fehler (HTTP "+r.status+")"));
+  }
+  return data;
+}
+async function withBusy(btn,fn){
+  if(btn)btn.disabled=true;
+  try{return await fn()}
+  finally{if(btn)btn.disabled=false}
+}
+
+// ── Upload ──────────────────────────────────────────────────────────────
 const uz=document.getElementById("uploadZone"),fi=document.getElementById("fileInput");
 uz.addEventListener("click",()=>fi.click());
+uz.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();fi.click()}});
+uz.setAttribute("tabindex","0");
+uz.setAttribute("role","button");
+uz.setAttribute("aria-label","Bilder und Videos hochladen");
 uz.addEventListener("dragover",e=>{e.preventDefault();uz.classList.add("dragover")});
 uz.addEventListener("dragleave",()=>uz.classList.remove("dragover"));
 uz.addEventListener("drop",e=>{e.preventDefault();uz.classList.remove("dragover");up(e.dataTransfer.files)});
 fi.addEventListener("change",()=>{up(fi.files);fi.value=""});
-async function up(fs){const fd=new FormData();for(const f of fs)fd.append("file",f);try{const r=await fetch(BASE+"/api/upload",{method:"POST",body:fd,credentials:"include"});if(r.status===401){t("❌ Sitzung abgelaufen – bitte neu einloggen",1);setTimeout(()=>location.href="/admin/login",1500);return}const d=await r.json();let any=false;if(d.files&&d.files.length){t("✅ "+d.files.length+" Datei(en) hochgeladen");any=true}if(d.errors&&d.errors.length){t("⚠️ "+d.errors.join(" · "),1);any=true}if(!any)t("❌ "+(d.message||"Keine Datei hochgeladen"),1);if(d.files&&d.files.length)setTimeout(()=>location.reload(),1400)}catch(e){t("❌ Verbindung",1)}}
+async function up(fs){
+  if(!fs||!fs.length)return;
+  t("⏳ Lade "+fs.length+" Datei(en) hoch …");
+  const fd=new FormData();
+  for(const f of fs)fd.append("file",f);
+  try{
+    const d=await api("/api/upload",{method:"POST",body:fd});
+    const parts=[];
+    if(d.files&&d.files.length)parts.push("✅ "+d.files.length+" Datei(en) hochgeladen");
+    if(d.errors&&d.errors.length)parts.push("⚠️ "+d.errors.join(" · "));
+    t(parts.join(" – ")||"✅ Fertig",d.errors&&d.errors.length?1:0);
+    if(d.files&&d.files.length)setTimeout(()=>location.reload(),900);
+  }catch(e){t("❌ "+e.message,1)}
+}
 
-// Delete
-async function del(name,btn){if(!confirm(name+" wirklich löschen?"))return;btn.disabled=true;try{const r=await fetch(BASE+"/api/media/"+name,{method:"DELETE",credentials:"include"});if(r.status===401){t("❌ Sitzung abgelaufen – bitte neu einloggen",1);setTimeout(()=>location.href="/admin/login",1500);return}const d=await r.json();if(d.status==="ok"){t("🗑️ Gelöscht");btn.closest(".media-item").remove();const c=document.getElementById("mediaGrid");if(c&&!c.children.length)location.reload()}else t("❌ Fehler",1)}catch(e){t("❌ Verbindung",1)}}
-
-// Toggle hide
-async function toggleHide(name){try{const r=await fetch(BASE+"/api/playlist",{credentials:"include"}),cfg=await r.json();let h=cfg.hidden_items||[];h=h.includes(name)?h.filter(x=>x!==name):h.concat(name);const r2=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({hidden_items:h})});const d=await r2.json();if(d.status==="ok"){t(h.includes(name)?"🚫 Ausgeblendet":"👁️ Eingeblendet");location.reload()}else t("❌ Fehler",1)}catch(e){t("❌ Verbindung",1)}}
-
-// Drag & Drop
+// ── Löschen / Ausblenden / Reihenfolge / Zonen ──────────────────────────
+async function del(name,btn){
+  if(!confirm("„"+name+"“ wirklich löschen? Die Datei wird vom Server entfernt und aus allen Playlists gestrichen."))return;
+  await withBusy(btn,async()=>{
+    try{
+      await api("/api/media/"+encodeURIComponent(name),{method:"DELETE"});
+      t("🗑️ Gelöscht");
+      setTimeout(()=>location.reload(),500);
+    }catch(e){t("❌ "+e.message,1)}
+  });
+}
+async function toggleHide(name){
+  try{
+    const cfg=await api("/api/playlist");
+    let hidden=Array.isArray(cfg.hidden_items)?cfg.hidden_items:[];
+    hidden=hidden.includes(name)?hidden.filter(x=>x!==name):hidden.concat(name);
+    await api("/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({hidden_items:hidden})});
+    t(hidden.includes(name)?"🚫 Ausgeblendet":"👁️ Eingeblendet");
+    setTimeout(()=>location.reload(),400);
+  }catch(e){t("❌ "+e.message,1)}
+}
 document.querySelectorAll(".media-item").forEach(it=>{
   it.addEventListener("dragstart",e=>{dragSrc=it.dataset.index;dragSrcFilename=it.dataset.filename;e.dataTransfer.effectAllowed="move";setTimeout(()=>it.classList.add("dragging"),10)});
   it.addEventListener("dragenter",e=>{e.preventDefault();if(dragSrc!==it.dataset.index)it.classList.add("drag-over")});
@@ -517,30 +587,75 @@ document.querySelectorAll(".media-item").forEach(it=>{
   it.addEventListener("drop",e=>{e.preventDefault();it.classList.remove("drag-over");const from=dragSrc,to=it.dataset.index;if(from!==null&&from!==to)reorder(from,to);dragSrc=null});
   it.addEventListener("dragend",()=>document.querySelectorAll(".media-item").forEach(el=>el.classList.remove("dragging","drag-over")));
 });
-async function reorder(from,to){const names=[...document.querySelectorAll(".media-item")].map(el=>el.dataset.filename);const[m]=names.splice(from,1);names.splice(to,0,m);try{const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({playlist:names})});if((await r.json()).status==="ok"){t("↕ Gespeichert");location.reload()}else t("❌ Fehler",1)}catch(e){t("❌ Verbindung",1)}}
-
-// Bereichs-Zuweisung per Drag&Drop (Split-Layouts + 2×2-Raster)
+async function reorder(from,to){
+  const names=[...document.querySelectorAll(".media-item")].map(el=>el.dataset.filename);
+  const[m]=names.splice(from,1);
+  names.splice(to,0,m);
+  try{
+    await api("/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({playlist:names})});
+    t("↕ Reihenfolge gespeichert");
+    setTimeout(()=>location.reload(),400);
+  }catch(e){t("❌ "+e.message,1)}
+}
 document.querySelectorAll(".zone-tray").forEach(tray=>{
   tray.addEventListener("dragover",e=>{e.preventDefault();tray.classList.add("drag-target")});
   tray.addEventListener("dragleave",()=>tray.classList.remove("drag-target"));
   tray.addEventListener("drop",e=>{e.preventDefault();tray.classList.remove("drag-target");if(dragSrcFilename)assignZone(dragSrcFilename,tray.dataset.zone||"secondary")});
 });
+const ZONE_NAMES={main:"Haupt-Bereich",secondary:"Sekundär-Bereich",third:"Feld 3",fourth:"Feld 4"};
 async function assignZone(filename,zone){
   try{
-    const r=await fetch(BASE+"/api/zone/"+encodeURIComponent(filename),{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({zone})});
-    const d=await r.json();
-    if(d.status==="ok"){t(zone==="secondary"?"◧ In Sekundär-Bereich verschoben":"↩ Zurück zu Haupt");setTimeout(()=>location.reload(),700)}
-    else t("❌ "+(d.message||"Fehler"),1);
-  }catch(e){t("❌ Verbindung",1)}
+    await api("/api/zone/"+encodeURIComponent(filename),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({zone})});
+    t("◧ Verschoben nach "+(ZONE_NAMES[zone]||zone));
+    setTimeout(()=>location.reload(),500);
+  }catch(e){t("❌ "+e.message,1)}
 }
 
-// Settings
-async function saveSettings(){try{const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({display_duration:+document.getElementById("duration").value||8,transition:document.getElementById("transition").value,shuffle:document.getElementById("shuffle").checked,show_clock:document.getElementById("showClock").checked,show_filename:document.getElementById("showFilename").checked,ken_burns:document.getElementById("kenBurns").checked})});t((await r.json()).status==="ok"?"💾 Gespeichert":"❌ Fehler")}catch(e){t("❌ Verbindung",1)}}
+// ── Wiedergabe-Einstellungen / Layout / Hintergrund ─────────────────────
+async function saveSettings(btn){
+  await withBusy(btn,async()=>{
+    try{
+      await api("/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+        display_duration:+document.getElementById("duration").value||8,
+        transition:document.getElementById("transition").value,
+        shuffle:document.getElementById("shuffle").checked,
+        show_clock:document.getElementById("showClock").checked,
+        show_filename:document.getElementById("showFilename").checked,
+        ken_burns:document.getElementById("kenBurns").checked
+      })});
+      t("💾 Gespeichert");
+    }catch(e){t("❌ "+e.message,1)}
+  });
+}
+async function setLayout(layout,btn){
+  await withBusy(btn,async()=>{
+    try{
+      await api("/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({layout})});
+      t("🖥️ Layout gespeichert");
+      setTimeout(()=>location.reload(),400);
+    }catch(e){t("❌ "+e.message,1)}
+  });
+}
+async function saveBg(btn){
+  await withBusy(btn,async()=>{
+    try{
+      const body={background_color:document.getElementById("bgColor").value,background_image:document.getElementById("bgImage").value};
+      const secEl=document.getElementById("bgColorSecondary");
+      if(secEl)body.secondary_background_color=secEl.value;
+      await api("/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      t("🎨 Gespeichert");
+    }catch(e){t("❌ "+e.message,1)}
+  });
+}
+async function resetBg(btn){
+  document.getElementById("bgColor").value="#000000";
+  document.getElementById("bgImage").value="";
+  const secEl=document.getElementById("bgColorSecondary");
+  if(secEl)secEl.value="#000000";
+  await saveBg(btn);
+}
 
-// Layout
-async function setLayout(layout){try{const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({layout})});if((await r.json()).status==="ok"){t("🖥️ Layout gespeichert");location.reload()}else t("❌ Fehler",1)}catch(e){t("❌ Verbindung",1)}}
-
-// Text-Slide Modal
+// ── Text-Slide Modal ────────────────────────────────────────────────────
 function applyTemplate(icon,text,bg){
   document.getElementById("tsIcon").value=icon;
   document.getElementById("tsText").value=text;
@@ -548,7 +663,7 @@ function applyTemplate(icon,text,bg){
   document.getElementById("tsColor").value="#ffffff";
 }
 function openTextSlideModal(editId){
-  const m=document.getElementById("textSlideModal");
+  const modal=document.getElementById("textSlideModal");
   document.getElementById("tsEditId").value=editId||"";
   if(editId&&TEXT_SLIDES[editId]){
     const s=TEXT_SLIDES[editId];
@@ -559,35 +674,41 @@ function openTextSlideModal(editId){
     document.getElementById("tsIcon").value=s.icon||"";
   }else{
     document.getElementById("tsModalTitle").textContent="✍️ Text-Slide erstellen";
-    document.getElementById("tsText").value="";document.getElementById("tsBg").value="#111827";
-    document.getElementById("tsColor").value="#ffffff";document.getElementById("tsIcon").value="";
+    document.getElementById("tsText").value="";
+    document.getElementById("tsBg").value="#111827";
+    document.getElementById("tsColor").value="#ffffff";
+    document.getElementById("tsIcon").value="";
   }
-  m.classList.add("show");
+  modal.classList.add("show");
+  document.getElementById("tsText").focus();
 }
-async function submitTextSlide(){
+async function submitTextSlide(btn){
   const text=document.getElementById("tsText").value.trim();
   if(!text){t("❌ Text darf nicht leer sein",1);return}
   const editId=document.getElementById("tsEditId").value;
   const body={text,bg_color:document.getElementById("tsBg").value,text_color:document.getElementById("tsColor").value,icon:document.getElementById("tsIcon").value};
-  try{
-    const url=editId?BASE+"/api/text-slide/"+editId:BASE+"/api/text-slide";
-    const r=await fetch(url,{method:editId?"PUT":"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify(body)});
-    const d=await r.json();
-    if(d.status==="ok"){t(editId?"✏️ Aktualisiert":"✅ Text-Slide erstellt");closeModal("textSlideModal");setTimeout(()=>location.reload(),900)}
-    else t("❌ "+(d.message||"Fehler"),1);
-  }catch(e){t("❌ Verbindung",1)}
+  await withBusy(btn,async()=>{
+    try{
+      const url=editId?"/api/text-slide/"+encodeURIComponent(editId):"/api/text-slide";
+      await api(url,{method:editId?"PUT":"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      t(editId?"✏️ Aktualisiert":"✅ Text-Slide erstellt");
+      closeModal("textSlideModal");
+      setTimeout(()=>location.reload(),700);
+    }catch(e){t("❌ "+e.message,1)}
+  });
 }
 
-// Schedule Modal
+// ── Zeitplan Modal ──────────────────────────────────────────────────────
 function openSchedule(key){
   document.getElementById("schKey").value=key;
   document.querySelectorAll(".wd").forEach(cb=>cb.checked=false);
-  document.getElementById("schStart").value="";document.getElementById("schEnd").value="";document.getElementById("schExpires").value="";
-  // Zonen für Feld 3/4 nur im 2×2-Raster anbieten
-  const isGrid=CURRENT_LAYOUT==='grid_4';
-  document.querySelectorAll('#schZone option[data-grid]').forEach(o=>o.style.display=isGrid?'':'none');
+  document.getElementById("schStart").value="";
+  document.getElementById("schEnd").value="";
+  document.getElementById("schExpires").value="";
+  const isGrid=CURRENT_LAYOUT==="grid_4";
+  document.querySelectorAll("#schZone option[data-grid]").forEach(o=>{o.hidden=!isGrid;o.disabled=!isGrid});
   const zoneSel=document.getElementById("schZone");
-  zoneSel.value=(ITEM_ZONES[key]&&!isGrid&&(ITEM_ZONES[key]==='third'||ITEM_ZONES[key]==='fourth'))?'main':(ITEM_ZONES[key]||'main');
+  zoneSel.value=(ITEM_ZONES[key]&&!isGrid&&(ITEM_ZONES[key]==="third"||ITEM_ZONES[key]==="fourth"))?"main":(ITEM_ZONES[key]||"main");
   const rule=ITEM_SCHEDULES[key];
   if(rule){
     if(rule.days)document.querySelectorAll(".wd").forEach(cb=>{if(rule.days.includes(+cb.value))cb.checked=true});
@@ -597,7 +718,7 @@ function openSchedule(key){
   }
   document.getElementById("scheduleModal").classList.add("show");
 }
-async function saveSchedule(){
+async function saveSchedule(btn){
   const key=document.getElementById("schKey").value;
   const days=[...document.querySelectorAll(".wd:checked")].map(cb=>+cb.value);
   const body={zone:document.getElementById("schZone").value};
@@ -606,36 +727,46 @@ async function saveSchedule(){
   if(start&&end){body.start=start;body.end=end}
   const expires=document.getElementById("schExpires").value;
   if(expires)body.expires=expires;
-  try{
-    const r=await fetch(BASE+"/api/schedule/"+key,{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify(body)});
-    const d=await r.json();
-    if(d.status==="ok"){t("⏰ Zeitplan gespeichert");closeModal("scheduleModal");setTimeout(()=>location.reload(),900)}
-    else t("❌ "+(d.message||"Fehler"),1);
-  }catch(e){t("❌ Verbindung",1)}
+  await withBusy(btn,async()=>{
+    try{
+      await api("/api/schedule/"+encodeURIComponent(key),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      t("⏰ Zeitplan gespeichert");
+      closeModal("scheduleModal");
+      setTimeout(()=>location.reload(),600);
+    }catch(e){t("❌ "+e.message,1)}
+  });
 }
-async function clearSchedule(){
+async function clearSchedule(btn){
   const key=document.getElementById("schKey").value;
-  try{
-    const r=await fetch(BASE+"/api/schedule/"+key,{method:"DELETE",credentials:"include"});
-    const d=await r.json();
-    if(d.status==="ok"){t("🗑️ Zeitplan entfernt");closeModal("scheduleModal");setTimeout(()=>location.reload(),900)}
-    else t("❌ Fehler",1);
-  }catch(e){t("❌ Verbindung",1)}
+  await withBusy(btn,async()=>{
+    try{
+      await api("/api/schedule/"+encodeURIComponent(key),{method:"DELETE"});
+      t("🗑️ Zeitplan entfernt");
+      closeModal("scheduleModal");
+      setTimeout(()=>location.reload(),600);
+    }catch(e){t("❌ "+e.message,1)}
+  });
 }
 function closeModal(id){document.getElementById(id).classList.remove("show")}
 document.querySelectorAll(".modal-overlay").forEach(ov=>ov.addEventListener("click",e=>{if(e.target===ov)ov.classList.remove("show")}));
 document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".modal-overlay.show").forEach(m=>m.classList.remove("show"))});
 
-// Background
-async function saveBg(){try{const secEl=document.getElementById("bgColorSecondary");const body={background_color:document.getElementById("bgColor").value,background_image:document.getElementById("bgImage").value};if(secEl)body.secondary_background_color=secEl.value;const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify(body)});t((await r.json()).status==="ok"?"🎨 Gespeichert":"❌ Fehler")}catch(e){t("❌ Verbindung",1)}}
-async function resetBg(){document.getElementById("bgColor").value="#000000";document.getElementById("bgImage").value="";const secEl=document.getElementById("bgColorSecondary");if(secEl)secEl.value="#000000";await saveBg();t("🎨 Zurückgesetzt")}
+// ── Passwort ändern ─────────────────────────────────────────────────────
+async function changePw(btn){
+  const pw=document.getElementById("adminPassword").value,m=document.getElementById("pwMsg");
+  if(pw.length<12){m.textContent="❌ Mindestens 12 Zeichen";m.className="pw-msg inline-msg error";return}
+  await withBusy(btn,async()=>{
+    try{
+      await api("/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({admin_password:pw})});
+      m.textContent="✅ Passwort geändert";
+      m.className="pw-msg inline-msg ok";
+      document.getElementById("adminPassword").value="";
+      setTimeout(()=>location.reload(),1200);
+    }catch(e){m.textContent="❌ "+e.message;m.className="pw-msg inline-msg error"}
+  });
+}
 
-// Password
-async function changePw(){const pw=document.getElementById("adminPassword").value,m=document.getElementById("pwMsg");if(pw.length<8){m.textContent="❌ Min. 8 Zeichen";m.style.color="var(--danger)";return}try{const r=await fetch(BASE+"/api/playlist",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({admin_password:pw})}),d=await r.json();if(d.status==="ok"){m.innerHTML="✅ Geändert";m.style.color="var(--success)";document.getElementById("adminPassword").value="";setTimeout(()=>location.reload(),1000)}else{m.innerHTML="❌ "+(d.message||"Fehler");m.style.color="var(--danger)"}}catch(e){m.innerHTML="❌ Verbindung";m.style.color="var(--danger)"}}
-
-// Copy URL - navigator.clipboard existiert nur im Secure Context (HTTPS oder
-// localhost). Diese App läuft typischerweise per HTTP im LAN, deshalb der
-// Fallback über eine temporäre Textarea + execCommand.
+// ── Kopieren (Fallback für HTTP im LAN ohne Secure Context) ─────────────
 function fallbackCopy(text){
   const ta=document.createElement("textarea");
   ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
@@ -651,56 +782,55 @@ function copyUrl(u){
   }
 }
 
-// Notfall-Override
+// ── Notfall-Override ────────────────────────────────────────────────────
 function setEmergencyMode(mode){
   document.querySelectorAll(".emg-tab").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
   document.getElementById("emgTextPanel").style.display=mode==="text"?"":"none";
   document.getElementById("emgImagePanel").style.display=mode==="image"?"":"none";
 }
-async function activateEmergency(){
+async function activateEmergency(btn){
   const text=document.getElementById("emergencyText").value.trim();
   if(!text){t("❌ Text darf nicht leer sein",1);return}
-  if(!confirm("Notfallmeldung JETZT auf dem Player anzeigen? Überschreibt die normale Wiedergabe komplett, bis du sie wieder beendest."))return;
-  try{
-    const r=await fetch(BASE+"/api/emergency",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({text})});
-    const d=await r.json();
-    if(d.status==="ok"){t("🚨 Notfallmeldung aktiv");setTimeout(()=>location.reload(),500)}
-    else t("❌ "+(d.message||"Fehler"),1);
-  }catch(e){t("❌ Verbindung",1)}
+  if(!confirm("Notfallmeldung JETZT auf allen Bildschirmen anzeigen? Überschreibt die normale Wiedergabe komplett, bis du sie wieder beendest."))return;
+  await withBusy(btn,async()=>{
+    try{
+      await api("/api/emergency",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+      t("🚨 Notfallmeldung aktiv");
+      setTimeout(()=>location.reload(),500);
+    }catch(e){t("❌ "+e.message,1)}
+  });
 }
 async function activateEmergencyMediaByName(name){
-  if(!confirm("Notfallmeldung JETZT auf dem Player anzeigen? Überschreibt die normale Wiedergabe komplett, bis du sie wieder beendest."))return;
-  try{
-    const r=await fetch(BASE+"/api/emergency",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({media:name})});
-    const d=await r.json();
-    if(d.status==="ok"){t("🚨 Notfallmeldung aktiv");setTimeout(()=>location.reload(),500)}
-    else t("❌ "+(d.message||"Fehler"),1);
-  }catch(e){t("❌ Verbindung",1)}
+  if(!confirm("Notfallmeldung JETZT auf allen Bildschirmen anzeigen? Überschreibt die normale Wiedergabe komplett, bis du sie wieder beendest."))return;
+  await api("/api/emergency",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({media:name})});
+  t("🚨 Notfallmeldung aktiv");
+  setTimeout(()=>location.reload(),500);
 }
-async function activateEmergencyMedia(){
+async function activateEmergencyMedia(btn){
   const name=document.getElementById("emergencyImageSelect").value;
   if(!name){t("❌ Bitte ein Medium wählen",1);return}
-  await activateEmergencyMediaByName(name);
+  await withBusy(btn,async()=>{
+    try{await activateEmergencyMediaByName(name)}catch(e){t("❌ "+e.message,1)}
+  });
 }
 document.getElementById("emergencyFileInput")?.addEventListener("change",async e=>{
   const f=e.target.files[0];if(!f)return;
   const fd=new FormData();fd.append("file",f);fd.append("skip_playlist","1");
   try{
-    const r=await fetch(BASE+"/api/upload",{method:"POST",body:fd,credentials:"include"});
-    const d=await r.json();
+    const d=await api("/api/upload",{method:"POST",body:fd});
     if(d.files&&d.files.length){await activateEmergencyMediaByName(d.files[0])}
     else{t("❌ "+(d.errors?d.errors.join(", "):"Upload fehlgeschlagen"),1)}
-  }catch(err){t("❌ Verbindung",1)}
+  }catch(err){t("❌ "+err.message,1)}
 });
 async function endEmergency(){
   try{
-    const r=await fetch(BASE+"/api/emergency",{method:"DELETE",credentials:"include"});
-    if((await r.json()).status==="ok"){t("✅ Normale Wiedergabe läuft wieder");setTimeout(()=>location.reload(),500)}
-    else t("❌ Fehler",1);
-  }catch(e){t("❌ Verbindung",1)}
+    await api("/api/emergency",{method:"DELETE"});
+    t("✅ Normale Wiedergabe läuft wieder");
+    setTimeout(()=>location.reload(),400);
+  }catch(e){t("❌ "+e.message,1)}
 }
 
-// Öffnungszeiten
+// ── Öffnungszeiten ──────────────────────────────────────────────────────
 function toggleOhRow(cb){
   const row=cb.closest(".oh-day-row");
   row.querySelector(".oh-open").disabled=cb.checked;
@@ -715,10 +845,9 @@ function getOhDay(idx){
 }
 function toMin(s){const[h,m]=s.split(":").map(Number);return h*60+m}
 function computeHoursPreview(){
-  // Spiegelt compute_hours_status() aus app.py 1:1 (inkl. Mitternacht-Fall), rein clientseitig
-  // für sofortiges Feedback ohne Speichern+Reload.
+  // Spiegelt compute_hours_status() aus config_store.py (inkl. Mitternacht-Fall)
   const now=new Date(),t=now.getHours()*60+now.getMinutes();
-  const pyWeekday=(now.getDay()+6)%7; // JS: 0=So..6=Sa -> Python: 0=Mo..6=So
+  const pyWeekday=(now.getDay()+6)%7;
   const today=getOhDay(pyWeekday);
   if(today){
     const o=toMin(today.open),c=toMin(today.close);
@@ -743,7 +872,7 @@ function updateHoursPreview(){
 document.querySelectorAll("#ohDays input,#ohEnabled,#ohDisplayMode").forEach(inp=>inp.addEventListener("input",updateHoursPreview));
 document.getElementById("ohDisplayMode")?.addEventListener("change",updateHoursPreview);
 updateHoursPreview();
-async function saveOpeningHours(){
+async function saveOpeningHours(btn){
   const enabled=document.getElementById("ohEnabled").checked;
   const hours={};
   document.querySelectorAll(".oh-day-row").forEach(row=>{
@@ -754,37 +883,33 @@ async function saveOpeningHours(){
       if(open&&close)hours[day]={open,close};
     }
   });
-  try{
-    const display_mode=document.getElementById("ohDisplayMode").value;
-    const r=await fetch(BASE+"/api/opening-hours",{method:"PUT",headers:{"Content-Type":"application/json"},credentials:"include",body:JSON.stringify({enabled,hours,display_mode})});
-    const d=await r.json();
-    if(d.status==="ok"){t("🕐 Gespeichert");setTimeout(()=>location.reload(),700)}
-    else t("❌ "+(d.message||"Fehler"),1);
-  }catch(e){t("❌ Verbindung",1)}
+  await withBusy(btn,async()=>{
+    try{
+      const display_mode=document.getElementById("ohDisplayMode").value;
+      await api("/api/opening-hours",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({enabled,hours,display_mode})});
+      t("🕐 Gespeichert");
+      setTimeout(()=>location.reload(),600);
+    }catch(e){t("❌ "+e.message,1)}
+  });
 }
 
-// Player-Status ("zuletzt online") -- pollt selbst, kein Seiten-Reload nötig
-async function pollPlayerStatus(){
-  const el=document.getElementById("playerStatus");
+// ── Server-Zeit anzeigen (nützlich für Zeitzonen-/Öffnungszeiten-Check) ──
+async function pollServerTime(){
   try{
-    const r=await fetch(BASE+"/api/status",{credentials:"include"});
-    const d=await r.json();
-    const stv=document.getElementById("serverTimeValue");if(stv)stv.textContent=d.server_time||"–";
-    if(!el)return;
-    const dot=el.querySelector(".status-dot"),label=el.querySelector("span:last-child");
-    if(d.seconds_ago===null){dot.className="status-dot";label.textContent="Player war noch nie online"}
-    else if(d.seconds_ago<90){dot.className="status-dot online";label.textContent="Player online · zuletzt gesehen vor "+d.seconds_ago+"s"}
-    else{dot.className="status-dot offline";const m=Math.round(d.seconds_ago/60);label.textContent="Player offline · zuletzt gesehen vor "+(m<1?d.seconds_ago+"s":m+" Min.")}
-  }catch(e){/* still, keine Fehlermeldung noetig fuer einen Hintergrund-Poll */}
+    const d=await api("/api/status");
+    const stv=document.getElementById("serverTimeValue");
+    if(stv)stv.textContent=d.server_time||"–";
+  }catch(e){/* Hintergrund-Poll: Fehler nicht aufdringlich melden */}
 }
-pollPlayerStatus();setInterval(pollPlayerStatus,15000);
+pollServerTime();setInterval(pollServerTime,15000);
 
-// ── ALLE Player-URLs mit Live-Status (Standard-Screen + alle benannten
-// Screens). Zeigt direkt im Hauptpanel, dass beliebig viele Player-URLs
-// existieren - eine pro Screen, Details unter /admin/screens. ──
+// ── Alle Player-URLs mit Live-Status (Standard-Screen + benannte Screens) ──
 function renderPlayerUrls(list){
   const el=document.getElementById("playerUrlList");if(!el)return;
-  el.innerHTML="";
+  el.textContent="";
+  if(!Array.isArray(list)||!list.length){
+    const empty=document.createElement("div");empty.className="hint";empty.textContent="Keine Screens gefunden.";el.appendChild(empty);return;
+  }
   list.forEach(s=>{
     const online=s.seconds_ago!==null&&s.seconds_ago<90;
     const statusText=s.seconds_ago===null?"nie verbunden":(online?"online":"offline");
@@ -798,22 +923,21 @@ function renderPlayerUrls(list){
     head.append(dot,nm,st);
     const url=document.createElement("div");url.className="player-url";
     url.textContent=s.url;url.title="Klick zum Kopieren";
+    url.setAttribute("tabindex","0");url.setAttribute("role","button");
+    url.setAttribute("aria-label","Player-URL "+s.name+" kopieren");
     url.onclick=()=>copyUrl(s.url);
+    url.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();copyUrl(s.url)}};
     row.append(head,url);
     el.appendChild(row);
   });
 }
 async function pollPlayerUrls(){
   try{
-    const r=await fetch(BASE+"/api/screens",{credentials:"include"});
-    if(r.status===401)return;
-    renderPlayerUrls(await r.json());
-  }catch(e){/* still */}
+    const list=await api("/api/screens");
+    renderPlayerUrls(list);
+  }catch(e){/* Hintergrund-Poll: still */}
 }
 pollPlayerUrls();setInterval(pollPlayerUrls,15000);
-
-// Toast
-function t(txt,err){const d=document.createElement("div");d.className="toast"+(err?" err":"");d.textContent=txt;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
 </script>
 </body>
 </html>

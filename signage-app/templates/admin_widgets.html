@@ -1,66 +1,34 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Digital Signage – Widgets</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="theme-color" content="#14161C">
+<title>MultiScreenSignage – Widgets</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='icon-192.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --ink:#14161C;--ink-soft:#585F72;--ink-faint:#9096A6;
-  --paper:#EEF0F5;--panel:#FFFFFF;--line:#DFE2E9;--line-soft:#EBEDF2;
-  --accent:#E2A13B;--accent-ink:#7A4E10;--accent-soft:#FBEEDA;
-  --radius-lg:18px;--radius-md:12px;--radius-sm:8px;
-  --shadow-card:0 1px 2px rgba(20,22,28,.04),0 10px 24px -8px rgba(20,22,28,.10);
-  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-}
-html{font-size:15px}
-body{font-family:var(--font);background:var(--paper);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
-a.brand{transition:opacity .2s}
-a.brand:hover{opacity:.82}
-.header{background:var(--ink);color:#fff;padding:1.1rem 2.5rem;display:flex;justify-content:space-between;align-items:center}
-.brand h1{font-size:1.15rem;font-weight:800;letter-spacing:-.01em}
-.brand .tag{display:inline-block;margin-left:.6rem;font-family:var(--font-mono);font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(226,161,59,.4);border-radius:999px;padding:.15rem .55rem;vertical-align:middle}
-.header a{color:rgba(255,255,255,.55);text-decoration:none;font-size:.82rem;padding:.45rem .8rem;border-radius:8px;transition:all .2s}
-.header a:hover{color:#fff;background:rgba(255,255,255,.1)}
 .container{max-width:760px;margin:0 auto;padding:2rem}
 .intro{font-size:.85rem;color:var(--ink-soft);margin-bottom:1.5rem;line-height:1.6}
-.card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius-lg);padding:1.4rem;margin-bottom:1.1rem;box-shadow:var(--shadow-card)}
-.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
-.card-head h3{font-size:.98rem;font-weight:700;display:flex;align-items:center;gap:.5rem}
-.card-body{display:none}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.4rem}
+.card-head h3{font-size:.98rem;font-weight:700;display:flex;align-items:center;gap:.5rem;margin:0;text-transform:none;letter-spacing:0;color:var(--ink)}
+.card-body{display:none;margin-top:.9rem}
 .card-body.open{display:block}
-.switch{position:relative;display:inline-flex;flex-shrink:0;width:2.35rem;height:1.35rem}
-.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
-.switch-track{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:background .2s}
-.switch-thumb{position:absolute;top:2px;left:2px;width:1.05rem;height:1.05rem;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(20,22,28,.3)}
-.switch input:checked~.switch-track{background:var(--accent)}
-.switch input:checked~.switch-track .switch-thumb{transform:translateX(1rem)}
-.setting-row{margin-bottom:.85rem}
-.setting-row>label{display:block;font-size:.8rem;font-weight:600;color:var(--ink);margin-bottom:.35rem}
-.setting-row input[type="text"],.setting-row input[type="number"],.setting-row input[type="datetime-local"],.setting-row select{width:100%;padding:.55rem .75rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:.86rem;background:var(--paper);color:var(--ink);font-family:var(--font)}
-.setting-row input:focus,.setting-row select:focus{outline:none;border-color:var(--accent)}
-.setting-row input[type="color"]{width:52px;height:38px;border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:2px;cursor:pointer;background:var(--panel)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
-.hint{font-size:.75rem;color:var(--ink-faint);margin-top:.3rem;line-height:1.5}
-.hint a{color:var(--accent-ink)}
-.btn{background:var(--ink);color:#fff;border:none;padding:.55rem 1.2rem;border-radius:var(--radius-sm);cursor:pointer;font-size:.85rem;font-weight:600;transition:all .18s;font-family:var(--font)}
-.btn:hover{background:#25272F}
-.btn.btn-accent{background:var(--accent);color:var(--accent-ink)}
-.btn.btn-accent:hover{background:#EDAE52}
-.btn.btn-sm{padding:.4rem .8rem;font-size:.78rem}
+@media(max-width:480px){.row2{grid-template-columns:1fr}}
 .search-results{display:flex;flex-direction:column;gap:.3rem;margin-top:.5rem}
-.search-result{display:flex;justify-content:space-between;align-items:center;padding:.5rem .7rem;background:var(--paper);border:1px solid var(--line-soft);border-radius:var(--radius-sm);font-size:.82rem;cursor:pointer}
+.search-result{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.55rem .7rem;background:var(--paper);border:1px solid var(--line-soft);border-radius:var(--radius-sm);font-size:.82rem;cursor:pointer;text-align:left;width:100%;font-family:var(--font);color:var(--ink);min-height:40px}
 .search-result:hover{background:var(--accent-soft)}
-.warn-box{background:#FBEEDA;border:1px solid #EFC98A;border-radius:var(--radius-sm);padding:.7rem .9rem;font-size:.78rem;color:#7A4E10;margin-bottom:1rem;line-height:1.5}
-.toast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.6rem 1.2rem;border-radius:999px;font-size:.82rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:999}
-.toast.show{opacity:1}
+.search-result .sid{color:var(--ink-faint);font-size:.72rem;flex-shrink:0}
+.warn-box{background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:var(--radius-sm);padding:.7rem .9rem;font-size:.78rem;color:var(--accent-ink);margin-bottom:1rem;line-height:1.5}
+.search-row{display:flex;gap:.5rem}
+.search-row input{flex:1;min-width:0}
+.state-msg{font-size:.78rem;color:var(--ink-faint);padding:.3rem 0}
 </style>
 </head>
 <body>
 <div class="header">
-  <a class="brand" href="/admin" title="Zur Übersicht" style="text-decoration:none;color:inherit"><h1>Digital Signage<span class="tag">Widgets</span></h1></a>
-  <a href="/admin">← Zurück zur Medien-Bibliothek</a>
+  <a class="brand" href="/admin" title="Zur Übersicht"><h1>MultiScreenSignage<span class="tag">Widgets</span></h1></a>
+  <a href="/admin">← Zur Medien-Bibliothek</a>
 </div>
 <div class="container">
   <p class="intro">Jedes Widget ist unabhängig zu- und abschaltbar. Wetter/Countdown/Transit/QR erscheinen danach als normale Slides in der <a href="/admin">Medien-Bibliothek</a> und lassen sich dort (oder pro Screen unter <a href="/admin/screens">🖥️ Screens</a>) in eine Playlist einfügen. Der News-Ticker läuft dagegen dauerhaft als Laufband am unteren Rand auf allen Screens.</p>
@@ -69,27 +37,28 @@ a.brand:hover{opacity:.82}
   <div class="card">
     <div class="card-head">
       <h3>☀️ Wetter</h3>
-      <label class="switch"><input type="checkbox" id="w_enabled" {% if weather.enabled %}checked{% endif %} onchange="toggleBody('w_body',this.checked)"><span class="switch-track"><span class="switch-thumb"></span></span></label>
+      <label class="switch"><input type="checkbox" id="w_enabled" aria-label="Wetter-Widget aktivieren" {% if weather.enabled %}checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></label>
     </div>
+    <div class="hint">Zeigt aktuelle Temperatur und Wetterlage als Slide.</div>
     <div class="card-body{% if weather.enabled %} open{% endif %}" id="w_body">
       <div class="row2">
-        <div class="setting-row"><label>Breitengrad (Latitude)</label><input type="text" id="w_lat" value="{{ weather.latitude or '' }}" placeholder="z. B. 49.4875"></div>
-        <div class="setting-row"><label>Längengrad (Longitude)</label><input type="text" id="w_lon" value="{{ weather.longitude or '' }}" placeholder="z. B. 9.7723"></div>
+        <div class="setting-row"><label for="w_lat">Breitengrad (Latitude)</label><input type="text" id="w_lat" value="{{ weather.latitude if weather.latitude is not none else '' }}" placeholder="z. B. 49.4875" inputmode="decimal"></div>
+        <div class="setting-row"><label for="w_lon">Längengrad (Longitude)</label><input type="text" id="w_lon" value="{{ weather.longitude if weather.longitude is not none else '' }}" placeholder="z. B. 9.7723" inputmode="decimal"></div>
       </div>
       <div class="hint" style="margin-bottom:.85rem">Koordinaten z. B. über <a href="https://www.latlong.net/" target="_blank" rel="noopener">latlong.net</a> für deinen Standort finden.</div>
-      <div class="setting-row"><label>Ortsname (optional, wird mit angezeigt)</label><input type="text" id="w_loc" value="{{ weather.location_name }}" placeholder="z. B. Bad Mergentheim"></div>
-      <div class="setting-row"><label>Einheit</label>
+      <div class="setting-row"><label for="w_loc">Ortsname (optional, wird mit angezeigt)</label><input type="text" id="w_loc" value="{{ weather.location_name }}" placeholder="z. B. Bad Mergentheim"></div>
+      <div class="setting-row"><label for="w_unit">Einheit</label>
         <select id="w_unit">
           <option value="celsius" {% if weather.unit=='celsius' %}selected{% endif %}>°C (Celsius)</option>
           <option value="fahrenheit" {% if weather.unit=='fahrenheit' %}selected{% endif %}>°F (Fahrenheit)</option>
         </select>
       </div>
       <div class="row2">
-        <div class="setting-row"><label>Hintergrundfarbe</label><input type="color" id="w_bg" value="{{ weather.bg_color }}"></div>
-        <div class="setting-row"><label>Textfarbe</label><input type="color" id="w_fg" value="{{ weather.text_color }}"></div>
+        <div class="setting-row"><label for="w_bg">Hintergrundfarbe</label><input type="color" id="w_bg" value="{{ weather.bg_color }}"></div>
+        <div class="setting-row"><label for="w_fg">Textfarbe</label><input type="color" id="w_fg" value="{{ weather.text_color }}"></div>
       </div>
       <div class="hint">Datenquelle: Open-Meteo (kostenlos, ohne API-Key). Aktualisiert intern alle 30 Minuten.</div>
-      <button class="btn btn-accent" style="margin-top:.8rem" onclick="saveWeather()">Speichern</button>
+      <button type="button" class="btn btn-accent" style="margin-top:.9rem" onclick="saveWeather(this)">💾 Speichern</button>
     </div>
   </div>
 
@@ -97,16 +66,17 @@ a.brand:hover{opacity:.82}
   <div class="card">
     <div class="card-head">
       <h3>⏳ Countdown</h3>
-      <label class="switch"><input type="checkbox" id="c_enabled" {% if countdown.enabled %}checked{% endif %} onchange="toggleBody('c_body',this.checked)"><span class="switch-track"><span class="switch-thumb"></span></span></label>
+      <label class="switch"><input type="checkbox" id="c_enabled" aria-label="Countdown-Widget aktivieren" {% if countdown.enabled %}checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></label>
     </div>
+    <div class="hint">Zählt bis zu einem Datum herunter – rein lokal, ohne Internet.</div>
     <div class="card-body{% if countdown.enabled %} open{% endif %}" id="c_body">
-      <div class="setting-row"><label>Beschriftung</label><input type="text" id="c_label" value="{{ countdown.label }}" placeholder="z. B. Noch bis zur Neueröffnung"></div>
-      <div class="setting-row"><label>Ziel-Datum &amp; Uhrzeit</label><input type="datetime-local" id="c_target" value="{{ countdown.target_datetime }}"></div>
+      <div class="setting-row"><label for="c_label">Beschriftung</label><input type="text" id="c_label" value="{{ countdown.label }}" placeholder="z. B. Noch bis zur Neueröffnung"></div>
+      <div class="setting-row"><label for="c_target">Ziel-Datum &amp; Uhrzeit</label><input type="datetime-local" id="c_target" value="{{ countdown.target_datetime }}"></div>
       <div class="row2">
-        <div class="setting-row"><label>Hintergrundfarbe</label><input type="color" id="c_bg" value="{{ countdown.bg_color }}"></div>
-        <div class="setting-row"><label>Textfarbe</label><input type="color" id="c_fg" value="{{ countdown.text_color }}"></div>
+        <div class="setting-row"><label for="c_bg">Hintergrundfarbe</label><input type="color" id="c_bg" value="{{ countdown.bg_color }}"></div>
+        <div class="setting-row"><label for="c_fg">Textfarbe</label><input type="color" id="c_fg" value="{{ countdown.text_color }}"></div>
       </div>
-      <button class="btn btn-accent" onclick="saveCountdown()">Speichern</button>
+      <button type="button" class="btn btn-accent" onclick="saveCountdown(this)">💾 Speichern</button>
     </div>
   </div>
 
@@ -114,26 +84,27 @@ a.brand:hover{opacity:.82}
   <div class="card">
     <div class="card-head">
       <h3>🚌 ÖPNV-Abfahrten</h3>
-      <label class="switch"><input type="checkbox" id="t_enabled" {% if transit.enabled %}checked{% endif %} onchange="toggleBody('t_body',this.checked)"><span class="switch-track"><span class="switch-thumb"></span></span></label>
+      <label class="switch"><input type="checkbox" id="t_enabled" aria-label="ÖPNV-Widget aktivieren" {% if transit.enabled %}checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></label>
     </div>
+    <div class="hint">Nächste Abfahrten einer Haltestelle als Slide.</div>
     <div class="card-body{% if transit.enabled %} open{% endif %}" id="t_body">
-      <div class="warn-box">⚠️ Die deutschlandweite Default-API (v6.db.transport.rest) weist in ihrer eigenen Dokumentation darauf hin, dass das zugrunde liegende Backend aktuell unzuverlässig sein kann. Falls für deinen Ort keine Abfahrten kommen, versuch eine regionale Instanz als API-Basis-URL, z. B. <code>https://v6.vbb.transport.rest</code> (Berlin/Brandenburg) – such nach "&lt;deine Region&gt; transport.rest" für weitere.</div>
-      <div class="setting-row"><label>API-Basis-URL</label><input type="text" id="t_base" value="{{ transit.base_url }}"></div>
-      <div class="setting-row"><label>Haltestelle suchen</label>
-        <div style="display:flex;gap:.5rem">
+      <div class="warn-box">⚠️ Die deutschlandweite Default-API (v6.db.transport.rest) weist in ihrer eigenen Dokumentation darauf hin, dass das Backend unzuverlässig sein kann. Falls keine Abfahrten erscheinen, eine regionale Instanz als Basis-URL eintragen, z. B. <code>https://v6.vbb.transport.rest</code> (Berlin/Brandenburg) – such nach "&lt;deine Region&gt; transport.rest".</div>
+      <div class="setting-row"><label for="t_base">API-Basis-URL (https)</label><input type="text" id="t_base" value="{{ transit.base_url }}" inputmode="url"></div>
+      <div class="setting-row"><label for="t_search">Haltestelle suchen</label>
+        <div class="search-row">
           <input type="text" id="t_search" placeholder="z. B. Bad Mergentheim Bahnhof" style="flex:1">
-          <button class="btn btn-sm" style="width:auto" onclick="searchStation()">Suchen</button>
+          <button type="button" class="btn btn-sm" id="searchBtn" onclick="searchStation(this)">Suchen</button>
         </div>
         <div class="search-results" id="t_results"></div>
       </div>
-      <div class="setting-row"><label>Ausgewählte Haltestelle</label><input type="text" id="t_station_name" value="{{ transit.station_name }}" placeholder="wird durch die Suche gesetzt" readonly style="background:var(--accent-soft)"></div>
+      <div class="setting-row"><label for="t_station_name">Ausgewählte Haltestelle</label><input type="text" id="t_station_name" value="{{ transit.station_name }}" placeholder="wird durch die Suche gesetzt" readonly style="background:var(--accent-soft)"></div>
       <input type="hidden" id="t_station_id" value="{{ transit.station_id }}">
-      <div class="setting-row"><label>Anzahl Abfahrten</label><input type="number" id="t_max" value="{{ transit.max_results }}" min="1" max="8"></div>
+      <div class="setting-row"><label for="t_max">Anzahl Abfahrten</label><input type="number" id="t_max" value="{{ transit.max_results }}" min="1" max="8"></div>
       <div class="row2">
-        <div class="setting-row"><label>Hintergrundfarbe</label><input type="color" id="t_bg" value="{{ transit.bg_color }}"></div>
-        <div class="setting-row"><label>Textfarbe</label><input type="color" id="t_fg" value="{{ transit.text_color }}"></div>
+        <div class="setting-row"><label for="t_bg">Hintergrundfarbe</label><input type="color" id="t_bg" value="{{ transit.bg_color }}"></div>
+        <div class="setting-row"><label for="t_fg">Textfarbe</label><input type="color" id="t_fg" value="{{ transit.text_color }}"></div>
       </div>
-      <button class="btn btn-accent" onclick="saveTransit()">Speichern</button>
+      <button type="button" class="btn btn-accent" onclick="saveTransit(this)">💾 Speichern</button>
     </div>
   </div>
 
@@ -141,13 +112,18 @@ a.brand:hover{opacity:.82}
   <div class="card">
     <div class="card-head">
       <h3>📱 QR-Code-Slide</h3>
-      <label class="switch"><input type="checkbox" id="q_enabled" {% if qr.enabled %}checked{% endif %} onchange="toggleBody('q_body',this.checked)"><span class="switch-track"><span class="switch-thumb"></span></span></label>
+      <label class="switch"><input type="checkbox" id="q_enabled" aria-label="QR-Code-Widget aktivieren" {% if qr.enabled %}checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></label>
     </div>
+    <div class="hint">Zeigt einen QR-Code mit Beschriftung – z. B. für Bewertungen, Speisekarte online oder WLAN.</div>
     <div class="card-body{% if qr.enabled %} open{% endif %}" id="q_body">
-      {% if not qrcode_available %}<div class="warn-box">⚠️ Das Python-Paket "qrcode" ist auf diesem Server nicht installiert. Führe <code>pip install qrcode</code> im signage-app-Verzeichnis aus, damit dieses Widget funktioniert.</div>{% endif %}
-      <div class="setting-row"><label>Ziel-Link (Bewertung, Speisekarte, WLAN-Zugang, …)</label><input type="text" id="q_url" value="{{ qr.url }}" placeholder="https://..."></div>
-      <div class="setting-row"><label>Beschriftung unter dem Code (optional)</label><input type="text" id="q_label" value="{{ qr.label }}" placeholder="z. B. Für WLAN-Zugang scannen"></div>
-      <button class="btn btn-accent" onclick="saveQr()">Speichern</button>
+      {% if not qrcode_available %}<div class="warn-box">⚠️ Das Python-Paket "qrcode" ist auf diesem Server nicht installiert. Der Installer installiert es normalerweise automatisch; manuell: <code>pip install qrcode</code>.</div>{% endif %}
+      <div class="setting-row"><label for="q_url">Ziel-Link (Bewertung, Speisekarte, WLAN-Zugang, …)</label><input type="text" id="q_url" value="{{ qr.url }}" placeholder="https://..." inputmode="url"></div>
+      <div class="setting-row"><label for="q_label">Beschriftung unter dem Code (optional)</label><input type="text" id="q_label" value="{{ qr.label }}" placeholder="z. B. Für WLAN-Zugang scannen"></div>
+      <div class="row2">
+        <div class="setting-row"><label for="q_bg">Hintergrundfarbe</label><input type="color" id="q_bg" value="{{ qr.bg_color or '#111827' }}"></div>
+        <div class="setting-row"><label for="q_fg">Textfarbe</label><input type="color" id="q_fg" value="{{ qr.text_color or '#ffffff' }}"></div>
+      </div>
+      <button type="button" class="btn btn-accent" onclick="saveQr(this)">💾 Speichern</button>
     </div>
   </div>
 
@@ -155,116 +131,157 @@ a.brand:hover{opacity:.82}
   <div class="card">
     <div class="card-head">
       <h3>📰 News-Ticker (Laufband)</h3>
-      <label class="switch"><input type="checkbox" id="r_enabled" {% if rss.enabled %}checked{% endif %} onchange="toggleBody('r_body',this.checked)"><span class="switch-track"><span class="switch-thumb"></span></span></label>
+      <label class="switch"><input type="checkbox" id="r_enabled" aria-label="News-Ticker aktivieren" {% if rss.enabled %}checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></label>
     </div>
+    <div class="hint">Läuft permanent am unteren Bildrand auf <strong>allen</strong> Screens – anders als die anderen Widgets kein einzelner Slide, sondern eine dauerhafte Laufschrift.</div>
     <div class="card-body{% if rss.enabled %} open{% endif %}" id="r_body">
-      <div class="hint" style="margin-bottom:.85rem">Läuft permanent am unteren Bildrand auf <strong>allen</strong> Screens – anders als die anderen Widgets kein einzelner Slide, sondern eine dauerhafte Laufschrift.</div>
-      <div class="setting-row"><label>RSS-/Atom-Feed-URL (optional)</label><input type="text" id="r_feed" value="{{ rss.feed_url }}" placeholder="https://beispiel.de/feed.xml"></div>
-      <div class="setting-row"><label>Eigener Text (optional, wird vorangestellt)</label><input type="text" id="r_text" value="{{ rss.custom_text }}" placeholder="z. B. Heute Mittagstisch: ..."></div>
-      <div class="setting-row"><label>Geschwindigkeit (Sek. pro Durchlauf)</label><input type="number" id="r_speed" value="{{ rss.speed }}" min="15" max="300"></div>
+      <div class="setting-row"><label for="r_feed">RSS-/Atom-Feed-URL (optional)</label><input type="text" id="r_feed" value="{{ rss.feed_url }}" placeholder="https://beispiel.de/feed.xml" inputmode="url"></div>
+      <div class="setting-row"><label for="r_text">Eigener Text (optional, wird vorangestellt)</label><input type="text" id="r_text" value="{{ rss.custom_text }}" placeholder="z. B. Heute Mittagstisch: ..."></div>
+      <div class="setting-row"><label for="r_speed">Geschwindigkeit (Sek. pro Durchlauf)</label><input type="number" id="r_speed" value="{{ rss.speed }}" min="15" max="300"></div>
       <div class="row2">
-        <div class="setting-row"><label>Hintergrundfarbe</label><input type="color" id="r_bg" value="{{ rss.bg_color }}"></div>
-        <div class="setting-row"><label>Textfarbe</label><input type="color" id="r_fg" value="{{ rss.text_color }}"></div>
+        <div class="setting-row"><label for="r_bg">Hintergrundfarbe</label><input type="color" id="r_bg" value="{{ rss.bg_color }}"></div>
+        <div class="setting-row"><label for="r_fg">Textfarbe</label><input type="color" id="r_fg" value="{{ rss.text_color }}"></div>
       </div>
-      <button class="btn btn-accent" onclick="saveRss()">Speichern</button>
+      <button type="button" class="btn btn-accent" onclick="saveRss(this)">💾 Speichern</button>
     </div>
   </div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-function toggleBody(id,open){document.getElementById(id).classList.toggle('open',open)}
-function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
+"use strict";
+function showToast(msg,isError){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast show'+(isError?' err':'');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.classList.remove('show'),3200);
+}
 async function putJSON(url,body){
-  const r=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(r.status===401){showToast('❌ Sitzung abgelaufen – bitte neu einloggen');setTimeout(()=>location.href='/admin/login',1500);return false}
+  const r=await fetch(url,{method:'PUT',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.status===401){showToast('❌ Sitzung abgelaufen – bitte neu einloggen',true);setTimeout(()=>location.href='/admin/login',1200);return false}
   let d={};try{d=await r.json()}catch(e){}
   const ok=r.ok&&d.status==='ok';
-  showToast(ok?'✅ Gespeichert':'❌ '+(d.message||'Speichern fehlgeschlagen'));
+  showToast(ok?'✅ Gespeichert':'❌ '+(d.message||'Speichern fehlgeschlagen'),!ok);
   return ok;
 }
-const val=id=>document.getElementById(id).value.trim();
+async function withBusy(btn,fn){if(btn)btn.disabled=true;try{return await fn()}finally{if(btn)btn.disabled=false}}
+const el=id=>document.getElementById(id);
+const val=id=>el(id).value.trim();
+function openBody(id,open){el(id).classList.toggle('open',open)}
 
-function saveWeather(){
-  const en=document.getElementById('w_enabled').checked;
-  if(en&&(!val('w_lat')||!val('w_lon'))){showToast('❌ Bitte Breiten- und Längengrad eintragen');return}
-  if(en&&(isNaN(parseFloat(val('w_lat')))||isNaN(parseFloat(val('w_lon'))))){showToast('❌ Koordinaten müssen Zahlen sein, z. B. 49.4875');return}
-  putJSON('/api/widgets/weather',{
-    enabled:en,
-    latitude:val('w_lat'),
-    longitude:val('w_lon'),
-    location_name:document.getElementById('w_loc').value,
-    unit:document.getElementById('w_unit').value,
-    bg_color:document.getElementById('w_bg').value,
-    text_color:document.getElementById('w_fg').value,
+document.querySelectorAll('.card-head .switch input').forEach(cb=>{
+  cb.addEventListener('change',()=>{
+    const body=cb.closest('.card').querySelector('.card-body');
+    if(body)body.classList.toggle('open',cb.checked);
+  });
+});
+
+async function saveWeather(btn){
+  await withBusy(btn,async()=>{
+    const en=el('w_enabled').checked;
+    const lat=val('w_lat'),lon=val('w_lon');
+    const body={enabled:en,location_name:el('w_loc').value,unit:el('w_unit').value,
+      bg_color:el('w_bg').value,text_color:el('w_fg').value};
+    if(lat!==''||lon!==''){
+      if(isNaN(parseFloat(lat))||isNaN(parseFloat(lon))){
+        showToast('❌ Koordinaten müssen Zahlen sein, z. B. 49.4875',true);return;
+      }
+      body.latitude=lat;body.longitude=lon;
+    }else if(en){
+      showToast('❌ Bitte Breiten- und Längengrad eintragen',true);return;
+    }
+    await putJSON('/api/widgets/weather',body);
   });
 }
-function saveCountdown(){
-  const en=document.getElementById('c_enabled').checked;
-  if(en&&!val('c_target')){showToast('❌ Bitte ein Ziel-Datum setzen');return}
-  putJSON('/api/widgets/countdown',{
-    enabled:en,
-    label:document.getElementById('c_label').value,
-    target_datetime:document.getElementById('c_target').value,
-    bg_color:document.getElementById('c_bg').value,
-    text_color:document.getElementById('c_fg').value,
-  });
-}
-async function searchStation(){
-  const q=document.getElementById('t_search').value.trim();
-  const base=document.getElementById('t_base').value.trim();
-  if(!q)return;
-  const resEl=document.getElementById('t_results');
-  resEl.innerHTML='<div class="hint">Suche läuft…</div>';
-  try{
-    const r=await fetch('/api/widgets/transit/search?q='+encodeURIComponent(q)+'&base_url='+encodeURIComponent(base));
-    if(r.status===401){location.href='/admin/login';return}
-    const d=await r.json();
-    resEl.innerHTML='';
-    if(!d.results||!d.results.length){resEl.innerHTML='<div class="hint">Keine Treffer. Prüfe die API-Basis-URL oder versuch einen anderen Suchbegriff.</div>';return}
-    d.results.forEach(loc=>{
-      const row=document.createElement('div');row.className='search-result';
-      row.innerHTML=`<span>${loc.name}</span><span style="color:var(--ink-faint);font-size:.72rem">${loc.id}</span>`;
-      row.onclick=()=>{document.getElementById('t_station_id').value=loc.id;document.getElementById('t_station_name').value=loc.name;resEl.innerHTML='';showToast('🚉 "'+loc.name+'" ausgewählt')};
-      resEl.appendChild(row);
+async function saveCountdown(btn){
+  await withBusy(btn,async()=>{
+    const en=el('c_enabled').checked;
+    if(en&&!val('c_target')){showToast('❌ Bitte ein Ziel-Datum setzen',true);return}
+    await putJSON('/api/widgets/countdown',{
+      enabled:en,label:el('c_label').value,target_datetime:el('c_target').value,
+      bg_color:el('c_bg').value,text_color:el('c_fg').value,
     });
-  }catch(e){resEl.innerHTML='<div class="hint">Suche fehlgeschlagen.</div>'}
-}
-function saveTransit(){
-  const en=document.getElementById('t_enabled').checked;
-  if(en&&!document.getElementById('t_station_id').value){showToast('❌ Bitte zuerst eine Haltestelle per Suche auswählen');return}
-  putJSON('/api/widgets/transit',{
-    enabled:en,
-    base_url:document.getElementById('t_base').value,
-    station_id:document.getElementById('t_station_id').value,
-    station_name:document.getElementById('t_station_name').value,
-    max_results:document.getElementById('t_max').value,
-    bg_color:document.getElementById('t_bg').value,
-    text_color:document.getElementById('t_fg').value,
   });
 }
-function saveQr(){
-  const en=document.getElementById('q_enabled').checked;
-  if(en&&!val('q_url')){showToast('❌ Bitte einen Ziel-Link eintragen');return}
-  if(en&&!/^https?:\/\//i.test(val('q_url'))){showToast('❌ Link muss mit http:// oder https:// beginnen');return}
-  putJSON('/api/widgets/qr',{
-    enabled:en,
-    url:document.getElementById('q_url').value,
-    label:document.getElementById('q_label').value,
+async function searchStation(btn){
+  const q=val('t_search');
+  const base=val('t_base');
+  const resEl=el('t_results');
+  if(!q){el('t_search').focus();return}
+  if(base&&!/^https:\/\//i.test(base)){showToast('❌ API-Basis-URL muss mit https:// beginnen',true);return}
+  resEl.textContent='';
+  const loading=document.createElement('div');loading.className='state-msg';loading.textContent='Suche läuft…';
+  resEl.appendChild(loading);
+  await withBusy(btn,async()=>{
+    try{
+      const r=await fetch('/api/widgets/transit/search?q='+encodeURIComponent(q)+'&base_url='+encodeURIComponent(base),{credentials:'include'});
+      if(r.status===401){location.href='/admin/login';return}
+      let d={};try{d=await r.json()}catch(e){}
+      resEl.textContent='';
+      if(!r.ok||d.status==='error'){
+        const err=document.createElement('div');err.className='state-msg';err.textContent='❌ '+(d.message||'Suche fehlgeschlagen');
+        resEl.appendChild(err);return;
+      }
+      if(!d.results||!d.results.length){
+        const none=document.createElement('div');none.className='state-msg';
+        none.textContent='Keine Treffer. Prüfe die API-Basis-URL oder versuch einen anderen Suchbegriff.';
+        resEl.appendChild(none);return;
+      }
+      d.results.forEach(loc=>{
+        const row=document.createElement('button');
+        row.type='button';row.className='search-result';
+        const name=document.createElement('span');name.textContent=loc.name;
+        const id=document.createElement('span');id.className='sid';id.textContent=loc.id;
+        row.append(name,id);
+        row.addEventListener('click',()=>{
+          el('t_station_id').value=loc.id;
+          el('t_station_name').value=loc.name;
+          resEl.textContent='';
+          showToast('🚉 „'+loc.name+'“ ausgewählt – jetzt speichern');
+        });
+        resEl.appendChild(row);
+      });
+    }catch(e){
+      resEl.textContent='';
+      const err=document.createElement('div');err.className='state-msg';err.textContent='❌ Suche fehlgeschlagen – Verbindung prüfen.';
+      resEl.appendChild(err);
+    }
   });
 }
-function saveRss(){
-  putJSON('/api/widgets/rss-ticker',{
-    enabled:document.getElementById('r_enabled').checked,
-    feed_url:document.getElementById('r_feed').value,
-    custom_text:document.getElementById('r_text').value,
-    speed:document.getElementById('r_speed').value,
-    bg_color:document.getElementById('r_bg').value,
-    text_color:document.getElementById('r_fg').value,
+async function saveTransit(btn){
+  await withBusy(btn,async()=>{
+    const en=el('t_enabled').checked;
+    const base=val('t_base');
+    if(base&&!/^https:\/\//i.test(base)){showToast('❌ API-Basis-URL muss mit https:// beginnen',true);return}
+    if(en&&!el('t_station_id').value){showToast('❌ Bitte zuerst eine Haltestelle per Suche auswählen',true);return}
+    await putJSON('/api/widgets/transit',{
+      enabled:en,base_url:base,station_id:el('t_station_id').value,station_name:el('t_station_name').value,
+      max_results:el('t_max').value,bg_color:el('t_bg').value,text_color:el('t_fg').value,
+    });
   });
 }
-// Enter in der Stationssuche = suchen
-document.getElementById('t_search')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchStation()}});
+async function saveQr(btn){
+  await withBusy(btn,async()=>{
+    const en=el('q_enabled').checked;
+    if(en&&!val('q_url')){showToast('❌ Bitte einen Ziel-Link eintragen',true);return}
+    if(en&&!/^https?:\/\//i.test(val('q_url'))){showToast('❌ Link muss mit http:// oder https:// beginnen',true);return}
+    await putJSON('/api/widgets/qr',{
+      enabled:en,url:el('q_url').value,label:el('q_label').value,
+      bg_color:el('q_bg').value,text_color:el('q_fg').value,
+    });
+  });
+}
+async function saveRss(btn){
+  await withBusy(btn,async()=>{
+    const feed=val('r_feed');
+    if(feed&&!/^https?:\/\//i.test(feed)){showToast('❌ Feed-URL muss mit http:// oder https:// beginnen',true);return}
+    await putJSON('/api/widgets/rss-ticker',{
+      enabled:el('r_enabled').checked,feed_url:feed,custom_text:el('r_text').value,
+      speed:el('r_speed').value,bg_color:el('r_bg').value,text_color:el('r_fg').value,
+    });
+  });
+}
+el('t_search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();searchStation(el('searchBtn'))}});
 </script>
 </body>
 </html>

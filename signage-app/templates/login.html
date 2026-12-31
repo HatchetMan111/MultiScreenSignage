@@ -2,46 +2,55 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Digital Signage – Login</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="theme-color" content="#14161C">
+<title>MultiScreenSignage – Login</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='icon-192.png') }}">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{font-size:15px}
 body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
      background:linear-gradient(135deg,#1a1a2e,#16213e);
-     color:#fff;min-height:100vh;display:flex;
-     align-items:center;justify-content:center}
+     color:#fff;min-height:100vh;min-height:100dvh;display:flex;
+     align-items:center;justify-content:center;padding:1rem;
+     padding-bottom:calc(1rem + env(safe-area-inset-bottom))}
 .login-box{background:#fff;color:#333;border-radius:12px;
-           padding:2.5rem;width:380px;max-width:90vw;box-shadow:0 8px 32px rgba(0,0,0,.3)}
-.login-box h1{font-size:1.3rem;margin-bottom:.3rem;color:#1a1a2e}
-.login-box p{font-size:.85rem;color:#666;margin-bottom:1.5rem}
+           padding:2.5rem;width:380px;max-width:100%;box-shadow:0 8px 32px rgba(0,0,0,.3)}
+.login-box .logo{font-size:2.5rem;text-align:center;margin-bottom:.5rem;line-height:1}
+.login-box h1{font-size:1.3rem;margin-bottom:.3rem;color:#1a1a2e;text-align:center}
+.login-box .sub{font-size:.85rem;color:#666;margin-bottom:1.5rem;text-align:center}
 .login-box label{display:block;font-size:.85rem;font-weight:600;margin-bottom:.4rem;color:#444}
-.login-box input[type="password"]{width:100%;padding:.7rem .9rem;border:2px solid #ddd;
-  border-radius:8px;font-size:1rem;transition:border-color .2s}
-.login-box input[type="password"]:focus{outline:none;border-color:#1a1a2e}
-.login-box button{width:100%;padding:.75rem;background:linear-gradient(135deg,#1a1a2e,#16213e);
+.login-box input[type="password"]{width:100%;padding:.75rem .9rem;border:2px solid #ddd;
+  border-radius:8px;font-size:16px;transition:border-color .2s;font-family:inherit}
+.login-box input[type="password"]:focus{outline:none;border-color:#1a1a2e;box-shadow:0 0 0 3px rgba(226,161,59,.35)}
+.login-box button{width:100%;min-height:46px;padding:.75rem;background:linear-gradient(135deg,#1a1a2e,#16213e);
   color:#fff;border:none;border-radius:8px;font-size:1rem;font-weight:600;
-  cursor:pointer;margin-top:1.2rem;transition:opacity .2s}
+  cursor:pointer;margin-top:1.2rem;transition:opacity .2s;font-family:inherit}
 .login-box button:hover{opacity:.9}
-.error{background:#fef2f2;color:#dc2626;padding:.7rem;border-radius:8px;
-       font-size:.85rem;margin-bottom:1rem;text-align:center}
-.logo{font-size:2.5rem;text-align:center;margin-bottom:.5rem}
+.login-box button:disabled{opacity:.6;cursor:not-allowed}
+.error{background:#fef2f2;color:#b91c1c;padding:.7rem .9rem;border-radius:8px;
+       font-size:.85rem;margin-bottom:1rem;line-height:1.45;text-align:left;border:1px solid #fecaca}
+.player-link{display:block;text-align:center;margin-top:1.1rem;font-size:.8rem;color:#666;text-decoration:none}
+.player-link:hover{color:#1a1a2e;text-decoration:underline}
+@media(max-width:420px){.login-box{padding:1.7rem 1.3rem}}
 </style>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 </head>
 <body>
 <div class="login-box">
-  <div class="logo">🖼️</div>
-  <h1>Digital Signage</h1>
-  <p>Bitte mit Admin-Passwort anmelden</p>
+  <div class="logo" aria-hidden="true">🖼️</div>
+  <h1>MultiScreenSignage</h1>
+  <p class="sub">Anmeldung für die Admin-Oberfläche</p>
   {% if error %}
-  <div class="error">{{ error }}</div>
+  <div class="error" role="alert">{{ error }}</div>
   {% endif %}
   <form method="post">
-    <label for="password">Passwort</label>
-    <input type="password" id="password" name="password"
-           placeholder="Passwort" autofocus>
+    <label for="password">Admin-Passwort</label>
+    <input type="password" id="password" name="password" autocomplete="current-password"
+           placeholder="Passwort" autofocus required>
     <button type="submit">Anmelden</button>
   </form>
+  <a class="player-link" href="/player">📺 Player-Ansicht öffnen (ohne Anmeldung)</a>
 </div>
 </body>
 </html>

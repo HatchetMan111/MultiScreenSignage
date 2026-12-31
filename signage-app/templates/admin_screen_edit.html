@@ -1,74 +1,46 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Digital Signage – {{ screen.name }}</title>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="theme-color" content="#14161C">
+<title>MultiScreenSignage – {{ screen.name }}</title>
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='icon-192.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --ink:#14161C;--ink-soft:#585F72;--ink-faint:#9096A6;
-  --paper:#EEF0F5;--panel:#FFFFFF;--line:#DFE2E9;--line-soft:#EBEDF2;
-  --accent:#E2A13B;--accent-ink:#7A4E10;--accent-soft:#FBEEDA;--accent-line:#EFC98A;
-  --danger:#D1483A;--danger-soft:#FBEAE7;--success:#3F8F6F;--success-soft:#E7F2ED;
-  --radius-lg:18px;--radius-md:12px;--radius-sm:8px;
-  --shadow-card:0 1px 2px rgba(20,22,28,.04),0 10px 24px -8px rgba(20,22,28,.10);
-  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-}
-html{font-size:15px}
-body{font-family:var(--font);background:var(--paper);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
-a.brand{transition:opacity .2s}
-a.brand:hover{opacity:.82}
-.header{background:var(--ink);color:#fff;padding:1.1rem 2.5rem;display:flex;justify-content:space-between;align-items:center}
-.brand h1{font-size:1.15rem;font-weight:800;letter-spacing:-.01em}
-.brand .tag{display:inline-block;margin-left:.6rem;font-family:var(--font-mono);font-size:.62rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);border:1px solid rgba(226,161,59,.4);border-radius:999px;padding:.15rem .55rem;vertical-align:middle}
-.header a{color:rgba(255,255,255,.55);text-decoration:none;font-size:.82rem;padding:.45rem .8rem;border-radius:8px;transition:all .2s}
-.header a:hover{color:#fff;background:rgba(255,255,255,.1)}
-.container{max-width:1100px;margin:0 auto;padding:2rem;display:grid;grid-template-columns:1fr 320px;gap:1.5rem;align-items:start}
-@media(max-width:900px){.container{grid-template-columns:1fr}}
-.card{background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius-lg);padding:1.4rem;margin-bottom:1.1rem;box-shadow:var(--shadow-card)}
-.card h3{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:1rem;color:var(--ink-soft);display:flex;align-items:center;gap:.45rem}
+.container{max-width:1100px;margin:0 auto;padding:2rem;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:1.5rem;align-items:start}
+@media(max-width:900px){.container{grid-template-columns:1fr;padding:1.25rem}}
 .name-row{display:flex;gap:.5rem;align-items:center;margin-bottom:1rem}
-.name-row input{flex:1;padding:.6rem .8rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:1rem;font-weight:700;font-family:var(--font);background:var(--paper)}
+.name-row input{flex:1;min-width:0;padding:.6rem .8rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:1rem;font-weight:700;font-family:var(--font);background:var(--paper)}
 .name-row input:focus{outline:none;border-color:var(--accent)}
-.player-url{background:var(--paper);padding:.6rem .75rem;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:.75rem;word-break:break-all;cursor:pointer;border:1.5px solid var(--line);color:var(--ink-soft)}
-.player-url:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+.name-row .btn{width:auto;flex-shrink:0}
+.player-url{background:var(--paper);padding:.6rem .75rem;border-radius:var(--radius-sm);font-family:var(--font-mono);font-size:.75rem;word-break:break-all;cursor:pointer;border:1.5px solid var(--line);color:var(--ink-soft);transition:all .15s}
+.player-url:hover,.player-url:focus-visible{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
 .list{display:flex;flex-direction:column;gap:.4rem}
-.row{display:flex;align-items:center;gap:.6rem;padding:.55rem .7rem;border:1px solid var(--line-soft);border-radius:var(--radius-sm);background:var(--paper)}
+.row{display:flex;align-items:center;gap:.5rem;padding:.5rem .65rem;border:1px solid var(--line-soft);border-radius:var(--radius-sm);background:var(--paper);min-width:0}
 .row .ic{font-size:1.1rem;width:1.4rem;text-align:center;flex-shrink:0}
-.row .nm{flex:1;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .nm{flex:1;min-width:0;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .pos{font-family:var(--font-mono);font-size:.68rem;color:var(--accent-ink);background:var(--accent-soft);border-radius:5px;padding:.05rem .4rem;flex-shrink:0}
-.row button{background:none;border:none;cursor:pointer;font-size:.95rem;padding:.2rem .35rem;border-radius:5px;color:var(--ink-faint);transition:all .15s}
+.row button{background:none;border:none;cursor:pointer;font-size:.95rem;padding:.2rem .35rem;border-radius:5px;color:var(--ink-faint);transition:all .15s;flex-shrink:0;min-width:32px;min-height:32px}
 .row button:hover{background:var(--panel);color:var(--ink)}
 .row button:disabled{opacity:.25;cursor:default}
-.row .zone-sel{padding:.3rem .4rem;border:1.5px solid var(--line);border-radius:6px;font-size:.76rem;background:var(--panel);color:var(--ink);font-family:var(--font);flex-shrink:0}
+.row .zone-sel{padding:.3rem .4rem;border:1.5px solid var(--line);border-radius:6px;font-size:.76rem;background:var(--panel);color:var(--ink);font-family:var(--font);flex-shrink:0;max-width:6.5rem}
 .row .zone-sel:disabled{opacity:.4}
 .empty{font-size:.8rem;color:var(--ink-faint);text-align:center;padding:1.2rem;border:1.5px dashed var(--line);border-radius:var(--radius-sm)}
-.setting-row{margin-bottom:.85rem}
-.setting-row>label{display:block;font-size:.8rem;font-weight:600;color:var(--ink);margin-bottom:.35rem}
-.setting-row input[type="number"],.setting-row select{width:100%;padding:.5rem .7rem;border:1.5px solid var(--line);border-radius:var(--radius-sm);font-size:.88rem;background:var(--paper);color:var(--ink);font-family:var(--font)}
-.setting-row input[type="number"]:focus,.setting-row select:focus{outline:none;border-color:var(--accent)}
-.setting-row input[type="color"]{width:52px;height:38px;border:1.5px solid var(--line);border-radius:var(--radius-sm);padding:2px;cursor:pointer;background:var(--panel)}
-.switch-row{display:flex;align-items:center;gap:.65rem;cursor:pointer;padding:.4rem 0}
-.switch{position:relative;display:inline-flex;flex-shrink:0;width:2.35rem;height:1.35rem}
-.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
-.switch-track{position:absolute;inset:0;background:var(--line);border-radius:999px;transition:background .2s}
-.switch-thumb{position:absolute;top:2px;left:2px;width:1.05rem;height:1.05rem;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(20,22,28,.3)}
-.switch input:checked~.switch-track{background:var(--accent)}
-.switch input:checked~.switch-track .switch-thumb{transform:translateX(1rem)}
-.switch-label{font-size:.85rem;color:var(--ink);font-weight:500}
-.btn{background:var(--ink);color:#fff;border:none;padding:.6rem 1.3rem;border-radius:var(--radius-sm);cursor:pointer;font-size:.85rem;font-weight:600;transition:all .18s;font-family:var(--font);width:100%}
-.btn:hover{background:#25272F}
-.btn.btn-accent{background:var(--accent);color:var(--accent-ink)}
-.btn.btn-accent:hover{background:#EDAE52}
-.save-bar{position:sticky;bottom:1rem}
-.toast{position:fixed;bottom:1.2rem;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:.6rem 1.2rem;border-radius:999px;font-size:.82rem;opacity:0;pointer-events:none;transition:opacity .25s}
-.toast.show{opacity:1}
+.btn{width:100%}
+.save-bar{position:sticky;bottom:1rem;z-index:5}
+.dirty-hint{font-size:.76rem;color:var(--accent-ink);background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:var(--radius-sm);padding:.45rem .7rem;margin-bottom:.5rem;display:none}
+.dirty-hint.show{display:block}
+.screen-count{font-weight:400;text-transform:none;letter-spacing:0}
+@media(max-width:520px){
+  .row{flex-wrap:wrap}
+  .row .nm{flex-basis:100%;order:3;white-space:normal;word-break:break-word}
+  .row .zone-sel{flex:1;max-width:none}
+}
 </style>
 </head>
 <body>
 <div class="header">
-  <a class="brand" href="/admin" title="Zur Übersicht" style="text-decoration:none;color:inherit"><h1>Digital Signage<span class="tag">{{ screen.name }}</span></h1></a>
+  <a class="brand" href="/admin" title="Zur Übersicht"><h1>MultiScreenSignage<span class="tag" id="screenTag">{{ screen.name }}</span></h1></a>
   <a href="/admin/screens">← Alle Screens</a>
 </div>
 <div class="container">
@@ -76,21 +48,22 @@ a.brand:hover{opacity:.82}
     <div class="card">
       <h3><span class="ic">🖥️</span> Screen</h3>
       <div class="name-row">
+        <label class="sr-only" for="screenName">Name des Screens</label>
         <input type="text" id="screenName" value="{{ screen.name }}" maxlength="60">
-        <button class="btn btn-accent" style="width:auto" onclick="renameScreen()">Umbenennen</button>
+        <button type="button" class="btn btn-accent" id="renameBtn" onclick="renameScreen(this)">Umbenennen</button>
       </div>
-      <div class="player-url" onclick="copyUrl('{{ player_url }}')" title="Klick zum Kopieren">{{ player_url }}</div>
+      <div class="player-url" id="playerUrl" role="button" tabindex="0" title="Klick zum Kopieren">{{ player_url }}</div>
     </div>
 
     <div class="card">
-      <h3><span class="ic">▶️</span> Playlist <span style="font-weight:400;text-transform:none;letter-spacing:0">(<span id="plCount">{{ playlist|length }}</span> Elemente)</span></h3>
+      <h3><span class="ic">▶️</span> Playlist <span class="screen-count">(<span id="plCount">{{ playlist|length }}</span> Elemente)</span></h3>
       <div class="list" id="playlistList"></div>
       <div class="empty" id="playlistEmpty" style="display:none;margin-top:.4rem">Noch keine Medien zugewiesen – füge unten welche hinzu.</div>
     </div>
 
     <div class="card">
       <h3><span class="ic">🗂️</span> Verfügbare Medien</h3>
-      <p style="font-size:.78rem;color:var(--ink-faint);margin-bottom:.7rem">Kommt aus der globalen Medien-Bibliothek – neue Uploads verwaltest du weiterhin über die <a href="/admin">Haupt-Bibliothek</a>.</p>
+      <p class="hint" style="margin-bottom:.7rem">Kommt aus der globalen Medien-Bibliothek – neue Uploads verwaltest du weiterhin über die <a href="/admin">Haupt-Bibliothek</a>.</p>
       <div class="list" id="availableList"></div>
       <div class="empty" id="availableEmpty" style="display:none">Alle Medien sind bereits in dieser Playlist.</div>
     </div>
@@ -99,7 +72,7 @@ a.brand:hover{opacity:.82}
   <div>
     <div class="card">
       <h3><span class="ic">⚙️</span> Wiedergabe</h3>
-      <div class="setting-row"><label>Layout</label>
+      <div class="setting-row"><label for="layout">Layout</label>
         <select id="layout">
           <option value="fullscreen"{% if screen.layout=='fullscreen' %} selected{% endif %}>Vollbild</option>
           <option value="main_ticker"{% if screen.layout=='main_ticker' %} selected{% endif %}>Haupt + Ticker</option>
@@ -109,111 +82,194 @@ a.brand:hover{opacity:.82}
         </select>
         <div class="hint" style="margin-top:.3rem">Im 2×2-Raster laufen vier völlig unabhängige Bereiche – z. B. Speisekarte, Getränke, Aktionen und News gleichzeitig auf einem Bildschirm. Zuteilung über die „Bereich“-Auswahl in der Playlist.</div>
       </div>
-      <div class="setting-row"><label>Anzeigedauer (Sek.)</label><input type="number" id="duration" value="{{ screen.display_duration }}" min="1" max="3600"></div>
-      <div class="setting-row"><label>Übergang</label>
+      <div class="setting-row"><label for="duration">Anzeigedauer (Sek.)</label><input type="number" id="duration" value="{{ screen.display_duration }}" min="1" max="3600"></div>
+      <div class="setting-row"><label for="transition">Übergang</label>
         <select id="transition">
           <option value="fade"{% if screen.transition=='fade' %} selected{% endif %}>Fade</option>
           <option value="slide"{% if screen.transition=='slide' %} selected{% endif %}>Slide</option>
           <option value="none"{% if screen.transition=='none' %} selected{% endif %}>Keiner</option>
         </select>
       </div>
-      <label class="switch-row"><span class="switch"><input type="checkbox" id="shuffle"{% if screen.shuffle %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Zufallswiedergabe</span></label>
-      <label class="switch-row"><span class="switch"><input type="checkbox" id="showClock"{% if screen.show_clock %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Uhr anzeigen</span></label>
-      <label class="switch-row"><span class="switch"><input type="checkbox" id="showFilename"{% if screen.show_filename %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Dateiname anzeigen</span></label>
-      <label class="switch-row"><span class="switch"><input type="checkbox" id="kenBurns"{% if screen.ken_burns %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Ken-Burns-Effekt</span></label>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="shuffle" aria-label="Zufallswiedergabe"{% if screen.shuffle %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Zufallswiedergabe</span></label>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="showClock" aria-label="Uhr anzeigen"{% if screen.show_clock %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Uhr anzeigen</span></label>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="showFilename" aria-label="Dateiname anzeigen"{% if screen.show_filename %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Dateiname anzeigen</span></label>
+      <label class="switch-row"><span class="switch"><input type="checkbox" id="kenBurns" aria-label="Ken-Burns-Effekt"{% if screen.ken_burns %} checked{% endif %}><span class="switch-track"><span class="switch-thumb"></span></span></span><span class="switch-label">Ken-Burns-Effekt</span></label>
     </div>
     <div class="card">
       <h3><span class="ic">🎨</span> Hintergrund</h3>
-      <div class="setting-row"><label>Hauptfarbe</label><input type="color" id="bgColor" value="{{ screen.background_color or '#000000' }}"></div>
-      <div class="setting-row"><label>Sekundärbereich-Farbe</label><input type="color" id="bgColor2" value="{{ screen.secondary_background_color or '#000000' }}"></div>
+      <div class="setting-row"><label for="bgColor">Hauptfarbe</label><input type="color" id="bgColor" value="{{ screen.background_color or '#000000' }}"></div>
+      <div class="setting-row"><label for="bgColor2">Sekundärbereich-Farbe</label><input type="color" id="bgColor2" value="{{ screen.secondary_background_color or '#000000' }}"></div>
     </div>
     <div class="save-bar">
-      <button class="btn btn-accent" onclick="save()">💾 Änderungen speichern</button>
+      <div class="dirty-hint" id="dirtyHint" role="status">⚠️ Ungespeicherte Änderungen – bitte unten speichern.</div>
+      <button type="button" class="btn btn-accent" id="saveBtn" onclick="save(this)">💾 Änderungen speichern</button>
     </div>
   </div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
+"use strict";
 const SCREEN_ID={{ screen_id|tojson }};
+const PLAYER_URL={{ player_url|tojson }};
 let playlistOrder={{ playlist|tojson }};
 const ALL_MEDIA={{ media|tojson }};
 const SCREEN_ZONES={{ screen_zones|tojson }};
 const ICONS={image:'🖼️',video:'🎬',text:'📝'};
+let dirty=false;
+let lastZoneIndex=null;
 
 function mediaByName(n){return ALL_MEDIA.find(m=>m.filename===n)}
+function mediaLabel(m){return m.filename_label||(m.type==='text'&&m.text?m.text:m.filename)}
+function markDirty(){
+  dirty=true;
+  const el=document.getElementById('dirtyHint');if(el)el.classList.add('show');
+}
+function clearDirty(){
+  dirty=false;
+  const el=document.getElementById('dirtyHint');if(el)el.classList.remove('show');
+}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+
+function showToast(msg,isError){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast show'+(isError?' err':'');
+  clearTimeout(t._timer);
+  t._timer=setTimeout(()=>t.classList.remove('show'),2800);
+}
+function handle401(r){
+  if(r.status===401){showToast('❌ Sitzung abgelaufen – bitte neu einloggen',true);setTimeout(()=>location.href='/admin/login',1200);return true}
+  return false;
+}
+async function api(url,options){
+  const r=await fetch(url,Object.assign({credentials:'include'},options||{}));
+  if(handle401(r))throw new Error('Sitzung abgelaufen');
+  let d={};try{d=await r.json()}catch(e){}
+  if(!r.ok||d.status==='error')throw new Error(d.message||('Fehler (HTTP '+r.status+')'));
+  return d;
+}
+async function withBusy(btn,fn){
+  if(btn)btn.disabled=true;
+  try{return await fn()}finally{if(btn)btn.disabled=false}
+}
+
+function makeZoneSelect(name,i,gridOn,splitOn){
+  const z=SCREEN_ZONES[name]||'main';
+  const sel=document.createElement('select');
+  sel.className='zone-sel';
+  sel.dataset.i=String(i);
+  sel.dataset.name=name;
+  sel.disabled=!splitOn;
+  sel.title='Bereich auf dem Bildschirm (nur bei geteilten Layouts sichtbar)';
+  sel.setAttribute('aria-label','Bereich für '+name);
+  [['main','Haupt'],['secondary','Sekundär'],['third','Feld 3'],['fourth','Feld 4']].forEach(([value,label])=>{
+    if((value==='third'||value==='fourth')&&!gridOn)return;
+    const opt=document.createElement('option');
+    opt.value=value;opt.textContent=label;
+    if(value===z)opt.selected=true;
+    sel.appendChild(opt);
+  });
+  if(!gridOn&&(z==='third'||z==='fourth'))sel.value='main';
+  return sel;
+}
+
+function iconButton(icon,title,action,i,disabled){
+  const b=document.createElement('button');
+  b.type='button';b.textContent=icon;b.title=title;
+  b.setAttribute('aria-label',title);
+  b.dataset.action=action;b.dataset.i=String(i);
+  if(disabled)b.disabled=true;
+  return b;
+}
 
 function renderLists(){
   const plEl=document.getElementById('playlistList');
   const avEl=document.getElementById('availableList');
-  plEl.innerHTML='';avEl.innerHTML='';
+  plEl.textContent='';avEl.textContent='';
   const curLayout=document.getElementById('layout').value;
   const gridOn=curLayout==='grid_4',splitOn=curLayout!=='fullscreen';
+
   playlistOrder.forEach((name,i)=>{
     const m=mediaByName(name)||{filename:name,type:'image'};
-    const z=SCREEN_ZONES[name]||'main';
     const row=document.createElement('div');row.className='row';
-    row.innerHTML=`<span class="pos">${i+1}</span><span class="ic">${ICONS[m.type]||'📄'}</span><span class="nm">${m.filename}</span>
-      <select class="zone-sel" data-i="${i}" ${splitOn?'':'disabled'} title="Bereich auf dem Bildschirm (nur bei geteilten Layouts sichtbar)">
-        <option value="main"${z==='main'?' selected':''}>Haupt</option>
-        <option value="secondary"${z==='secondary'?' selected':''}>Sekundär</option>
-        <option value="third"${z==='third'?' selected':''}${gridOn?'':' hidden'}>Feld 3</option>
-        <option value="fourth"${z==='fourth'?' selected':''}${gridOn?'':' hidden'}>Feld 4</option>
-      </select>
-      <button title="Nach oben" ${i===0?'disabled':''} onclick="moveItem(${i},-1)">⬆</button>
-      <button title="Nach unten" ${i===playlistOrder.length-1?'disabled':''} onclick="moveItem(${i},1)">⬇</button>
-      <button title="Entfernen" onclick="removeItem(${i})">✕</button>`;
+    const pos=document.createElement('span');pos.className='pos';pos.textContent=String(i+1);
+    const ic=document.createElement('span');ic.className='ic';ic.textContent=ICONS[m.type]||'📄';ic.setAttribute('aria-hidden','true');
+    const nm=document.createElement('span');nm.className='nm';nm.textContent=mediaLabel(m);nm.title=m.filename;
+    row.append(pos,ic,nm,makeZoneSelect(name,i,gridOn,splitOn),
+      iconButton('⬆','Nach oben','up',i,i===0),
+      iconButton('⬇','Nach unten','down',i,i===playlistOrder.length-1),
+      iconButton('✕','Aus Playlist entfernen','remove',i,false));
     plEl.appendChild(row);
   });
   document.getElementById('playlistEmpty').style.display=playlistOrder.length?'none':'block';
-  document.getElementById('plCount').textContent=playlistOrder.length;
+  document.getElementById('plCount').textContent=String(playlistOrder.length);
 
   const available=ALL_MEDIA.filter(m=>!playlistOrder.includes(m.filename));
   available.forEach(m=>{
     const row=document.createElement('div');row.className='row';
-    row.innerHTML=`<span class="ic">${ICONS[m.type]||'📄'}</span><span class="nm">${m.filename}</span>
-      <button title="Zur Playlist hinzufügen" onclick="addItem('${m.filename.replace(/'/g,"\\'")}')">➕</button>`;
+    const ic=document.createElement('span');ic.className='ic';ic.textContent=ICONS[m.type]||'📄';ic.setAttribute('aria-hidden','true');
+    const nm=document.createElement('span');nm.className='nm';nm.textContent=mediaLabel(m);nm.title=m.filename;
+    const add=document.createElement('button');
+    add.type='button';add.textContent='➕';add.title='Zur Playlist hinzufügen';
+    add.setAttribute('aria-label',mediaLabel(m)+' zur Playlist hinzufügen');
+    add.dataset.action='add';add.dataset.name=m.filename;
+    row.append(ic,nm,add);
     avEl.appendChild(row);
   });
   document.getElementById('availableEmpty').style.display=available.length?'none':'block';
 }
 
 function moveItem(i,dir){
-  const j=i+dir;if(j<0||j>=playlistOrder.length)return;
+  const j=i+dir;
+  if(j<0||j>=playlistOrder.length)return;
   [playlistOrder[i],playlistOrder[j]]=[playlistOrder[j],playlistOrder[i]];
-  renderLists();
+  renderLists();markDirty();
 }
-function removeItem(i){playlistOrder.splice(i,1);renderLists()}
-function addItem(name){playlistOrder.push(name);renderLists()}
+
 async function setZoneSel(sel){
-  const i=+sel.dataset.i;
-  const name=playlistOrder[i];
+  const name=sel.dataset.name;
   const to=sel.value;
   try{
-    const r=await fetch('/api/screens/'+encodeURIComponent(SCREEN_ID)+'/zone/'+encodeURIComponent(name),
+    await api('/api/screens/'+encodeURIComponent(SCREEN_ID)+'/zone/'+encodeURIComponent(name),
       {method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({zone:to})});
-    if(handle401(r))return;
-    const d=await r.json();
-    if(d.status==='ok'){
-      SCREEN_ZONES[name]=to;
-      showToast(to==='main'?'↩ Haupt-Bereich':to==='secondary'?'◧ Sekundär-Bereich':'▦ '+(to==='third'?'Feld 3':'Feld 4'));
-    }else{showToast('❌ '+(d.message||'Fehlgeschlagen'));renderLists()}
-  }catch(e){showToast('❌ Verbindung')}
+    SCREEN_ZONES[name]=to;
+    const labels={main:'Haupt-Bereich',secondary:'Sekundär-Bereich',third:'Feld 3',fourth:'Feld 4'};
+    showToast('◧ '+(name.length>24?name.slice(0,24)+'…':name)+' → '+(labels[to]||to));
+  }catch(e){
+    showToast('❌ '+e.message,true);
+    // alten Wert wiederherstellen
+    sel.value=SCREEN_ZONES[name]||'main';
+  }
 }
-// Layout-Wechsel: Zonen-Auswahl sperren bei Vollbild, Feld 3/4 nur im Raster
-document.getElementById('layout').addEventListener('change',e=>{
-  const gridOn=e.target.value==='grid_4',splitOn=e.target.value!=='fullscreen';
-  document.querySelectorAll('.zone-sel').forEach(s=>{
-    s.disabled=!splitOn;
-    s.querySelectorAll('option').forEach(o=>{if(o.value==='third'||o.value==='fourth')o.hidden=!gridOn});
-    if(!gridOn&&(s.value==='third'||s.value==='fourth'))s.value='main';
-  });
+
+// Delegation für Playlist-Buttons und Zonen-Auswahl (funktioniert nach jedem Re-Render)
+document.getElementById('playlistList').addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-action]');
+  if(!btn)return;
+  const i=Number(btn.dataset.i);
+  const action=btn.dataset.action;
+  if(action==='up')moveItem(i,-1);
+  else if(action==='down')moveItem(i,1);
+  else if(action==='remove'){playlistOrder.splice(i,1);renderLists();markDirty()}
+});
+document.getElementById('playlistList').addEventListener('change',e=>{
+  if(e.target.classList.contains('zone-sel'))setZoneSel(e.target);
+});
+document.getElementById('availableList').addEventListener('click',e=>{
+  const btn=e.target.closest('button[data-action="add"]');
+  if(!btn)return;
+  playlistOrder.push(btn.dataset.name);renderLists();markDirty();
 });
 
+// Layout-Wechsel: Zonen-Auswahl neu aufbauen (Feld 3/4 nur im Raster)
+document.getElementById('layout').addEventListener('change',()=>{renderLists();markDirty()});
+
+const playerUrlEl=document.getElementById('playerUrl');
 function copyUrl(url){
   const done=()=>showToast('📋 Link kopiert');
-  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(url).then(done).catch(()=>fallbackCopy(url)&&done())}
-  else fallbackCopy(url)&&done();
+  if(navigator.clipboard&&window.isSecureContext){
+    navigator.clipboard.writeText(url).then(done).catch(()=>{fallbackCopy(url)?done():showToast('❌ Kopieren fehlgeschlagen',true)});
+  }else{fallbackCopy(url)?done():showToast('❌ Kopieren fehlgeschlagen',true)}
 }
 function fallbackCopy(text){
   const ta=document.createElement('textarea');
@@ -222,26 +278,24 @@ function fallbackCopy(text){
   let ok=false;try{ok=document.execCommand('copy')}catch(e){}
   ta.remove();return ok;
 }
-function showToast(msg){
-  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'),2600);
-}
-function handle401(r){
-  if(r.status===401){showToast('❌ Sitzung abgelaufen – bitte neu einloggen');setTimeout(()=>location.href='/admin/login',1500);return true}
-  return false;
+playerUrlEl.addEventListener('click',()=>copyUrl(PLAYER_URL));
+playerUrlEl.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();copyUrl(PLAYER_URL)}});
+
+async function renameScreen(btn){
+  const input=document.getElementById('screenName');
+  const name=input.value.trim();
+  if(!name){showToast('❌ Name darf nicht leer sein',true);input.focus();return}
+  await withBusy(btn,async()=>{
+    try{
+      await api('/api/screens/'+encodeURIComponent(SCREEN_ID),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
+      document.getElementById('screenTag').textContent=name;
+      document.title='MultiScreenSignage – '+name;
+      showToast('✅ Umbenannt');
+    }catch(e){showToast('❌ '+e.message,true)}
+  });
 }
 
-async function renameScreen(){
-  const name=document.getElementById('screenName').value.trim();
-  if(!name)return;
-  try{
-    const r=await fetch('/api/screens/'+encodeURIComponent(SCREEN_ID),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
-    if(handle401(r))return;
-    showToast(r.ok?'✅ Umbenannt':'❌ Fehlgeschlagen');
-  }catch(e){showToast('❌ Verbindung')}
-}
-
-async function save(){
+async function save(btn){
   const body={
     playlist:playlistOrder,
     layout:document.getElementById('layout').value,
@@ -254,12 +308,20 @@ async function save(){
     background_color:document.getElementById('bgColor').value,
     secondary_background_color:document.getElementById('bgColor2').value,
   };
-  try{
-    const r=await fetch('/api/screens/'+encodeURIComponent(SCREEN_ID),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if(handle401(r))return;
-    showToast(r.ok?'✅ Gespeichert':'❌ Speichern fehlgeschlagen');
-  }catch(e){showToast('❌ Verbindung')}
+  await withBusy(btn,async()=>{
+    try{
+      await api('/api/screens/'+encodeURIComponent(SCREEN_ID),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      clearDirty();
+      showToast('✅ Gespeichert');
+    }catch(e){showToast('❌ '+e.message,true)}
+  });
 }
+
+// Änderungen an Einstellungen als ungültig markieren
+["layout","duration","transition","shuffle","showClock","showFilename","kenBurns","bgColor","bgColor2"].forEach(id=>{
+  const el=document.getElementById(id);
+  if(el)el.addEventListener('change',markDirty);
+});
 
 renderLists();
 </script>

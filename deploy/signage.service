@@ -1,0 +1,28 @@
+[Unit]
+Description=MultiScreenSignage – Digital Signage Server
+Documentation=https://github.com/HatchetMan111/MultiScreenSignage
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=signage
+Group=signage
+WorkingDirectory=/opt/signage
+EnvironmentFile=/opt/signage/.env
+ExecStart=/usr/bin/env waitress-serve --host=0.0.0.0 --port=8080 --threads=8 app:app
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/signage
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
