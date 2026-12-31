@@ -1008,18 +1008,26 @@ print_summary() {
   printf '  CTID      : %s (%s)\n' "$CTID" "$CT_HOSTNAME"
   printf '  Ressourcen: %s vCPU, %s MB RAM, %s Disk%s\n' \
     "${cores_info:-$CPU}" "${mem_info:-$RAM}" "$disk_info" "${storage_info:+ (${storage_info})}"
-  if [[ -n "$SHOW_ROOT_PW" ]]; then
-    printf '  Root-PW   : %s (einmalig angezeigt – sicher speichern)\n' "$SHOW_ROOT_PW"
-  fi
-  if [[ -n "$SHOW_ADMIN_PW" ]]; then
-    printf '  Admin-PW  : %s (einmalig angezeigt – in der UI unter „Passwort ändern“ änderbar)\n' "$SHOW_ADMIN_PW"
-  fi
   printf '  Update    : CTID=%s bash -c "$(wget --no-cache --no-cookies -qLO - %s)" -- --update\n' "$CTID" "$RAW_URL"
   printf '  Status    : CTID=%s bash -c "$(wget --no-cache --no-cookies -qLO - %s)" -- --status\n' "$CTID" "$RAW_URL"
   printf '  Backup    : CTID=%s bash -c "$(wget --no-cache --no-cookies -qLO - %s)" -- --backup\n' "$CTID" "$RAW_URL"
   printf '  Entfernen : CTID=%s bash -c "$(wget --no-cache --no-cookies -qLO - %s)" -- --uninstall --yes\n' "$CTID" "$RAW_URL"
   printf '  Konsole   : pct enter %s\n' "$CTID"
   printf '  Hinweis   : Volle PWA-Installierbarkeit/Offline braucht HTTPS (oder localhost); im LAN-HTTP funktionieren Player + „Zum Home-Bildschirm“ (iOS) eingeschränkt.\n'
+  # Am Ende immer die Anmeldedaten ausgeben – klar sichtbar unter der URL.
+  printf '\n'
+  printf '  ┌─ Anmeldung Admin-UI ─────────────────────────────────────────────\n'
+  printf '  │ URL      : %s%s%s\n' "$GN" "$url_admin" "$CL"
+  if [[ -n "$SHOW_ADMIN_PW" ]]; then
+    printf '  │ Passwort : %s%s%s\n' "$GN" "$SHOW_ADMIN_PW" "$CL"
+    printf '  │ Hinweis  : einmalig angezeigt – jetzt notieren; in der UI unter „Passwort ändern“ änderbar.\n'
+  else
+    printf '  │ Passwort : unverändert (das bei der Installation gesetzte Admin-Passwort)\n'
+  fi
+  if [[ -n "$SHOW_ROOT_PW" ]]; then
+    printf '  │ Root-PW  : %s (einmalig – für Konsole/SSH, nicht für die Web-UI)\n' "$SHOW_ROOT_PW"
+  fi
+  printf '  └──────────────────────────────────────────────────────────────────\n'
 }
 
 # ── Hauptablauf ─────────────────────────────────────────────────────────────

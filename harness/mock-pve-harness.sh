@@ -319,8 +319,10 @@ run_case "install (host, thin zu voll)" 0 env CT_PASSWORD=RootPasswort12345 APP_
 expect_contains "Storage-Fallback auf local" "$LAST_OUT" "Storage automatisch gewählt: local"
 expect_contains "Summary Admin-URL" "$LAST_OUT" "http://10.120.1.99:8080/admin"
 expect_contains "Summary Player-URL" "$LAST_OUT" "http://10.120.1.99:8080/player"
-expect_contains "Admin-PW in Summary" "$LAST_OUT" "Admin-PW  : SehrSicheresPasswort123"
-expect_contains "Root-PW in Summary" "$LAST_OUT" "Root-PW   : RootPasswort12345"
+expect_contains "Admin-PW am Ende der Summary" "$LAST_OUT" "│ Passwort : SehrSicheresPasswort123"
+expect_contains "Root-PW am Ende der Summary" "$LAST_OUT" "│ Root-PW  : RootPasswort12345"
+summary_tail=$(printf '%s\n' "$LAST_OUT" | tail -n 8)
+expect_contains "Passwort steht am Ende (letzte Zeilen)" "$summary_tail" "SehrSicheresPasswort123"
 expect_contains "Template debian-13" "$LAST_OUT" "debian-13-standard"
 expect_contains "Login verifiziert" "$LAST_OUT" "Login mit dem Admin-Passwort funktioniert"
 create_args=$(cat "$STATE/ct-125-create.log" 2>/dev/null || true)
@@ -394,6 +396,7 @@ run_case "one-liner mit überzähligem Anführungszeichen" 0 env CT_PASSWORD=Roo
 config_before=$(sha256sum "$STATE/fs/125/opt/signage/config.json" | awk '{print $1}')
 run_case "update über one-liner" 0 env CTID=125 bash -c "$code" -- --update --local
 expect_contains "Update ok" "$LAST_OUT" "Konfiguration/Daten unverändert"
+expect_contains "Update-Summary: Passwort unverändert" "$LAST_OUT" "Passwort : unverändert"
 config_after=$(sha256sum "$STATE/fs/125/opt/signage/config.json" | awk '{print $1}')
 [[ "$config_before" == "$config_after" ]] && echo "PASS: config.json unverändert" || { echo "FAIL: config.json geändert"; FAILED=1; }
 expect_contains "Update startet Service neu" "$(cat "$STATE/exec.log" 2>/dev/null || true)" "systemctl restart signage"

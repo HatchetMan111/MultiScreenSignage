@@ -34,7 +34,7 @@ Das Script fragt nach Container-ID, CPU/RAM/Disk, Hostname, statischer IP (optio
 - legt den Dienstuser **`signage`**, `/opt/signage/.env` (600) und `config.json` (600) an – **kein Default-Passwort**,
 - richtet den gehärteten systemd-Service `signage.service` ein und startet ihn,
 - verifiziert Service, `GET /health` (HTTP 200) und **den Login mit dem gewählten Admin-Passwort**,
-- zeigt am Ende Admin-URL, Player-URL, CT-ID, Ressourcen, Passwörter (einmalig) sowie Update-/Status-/Backup-/Entfernen-Befehle mit der echten Raw-URL.
+- zeigt am Ende Admin-URL, Player-URL, CT-ID, Ressourcen sowie Update-/Status-/Backup-/Entfernen-Befehle mit der echten Raw-URL und schließt mit einem hervorgehobenen Block **„Anmeldung Admin-UI“** ab: Admin-URL + Admin-Passwort (einmalig, bei `--update` Hinweis „unverändert“) + Root-Passwort für die Konsole.
 
 **Automatisiert (ohne Rückfragen):**
 
