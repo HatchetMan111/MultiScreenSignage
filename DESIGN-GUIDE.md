@@ -3,6 +3,8 @@
 Kurzanleitung für alle, die Bilder/Videos für den Signage-Screen gestalten – z. B. in Canva, Photoshop oder PowerPoint. Kein technisches Wissen nötig, nur diese Punkte beachten.
 
 > 💡 **Für schnelle Textmeldungen** ("Heute geschlossen", "Tagessuppe: Kürbis 4,50 €") brauchst du gar kein Design-Tool – im Admin-Panel gibt es den Button **"✍️ Text-Slide erstellen"**, der direkt eine fertige Karte mit Text, Farbe & Icon erzeugt. Dieser Guide hier ist für alles, was mehr als reinen Text braucht (Fotos, Grafiken, Kampagnen).
+>
+> 🤖 **Eigene Motive statt Demo-Optik:** Weder Repo noch Installer liefern fertige Demos oder Design-Vorlagen. Die zwei Platzhalter-Bilder aus `harness/seed_demo.py` (Tageskarte, Getränkekarte) sind nur für Tests und Vorschaubilder gedacht. Für echte Inhalte Motive mit **KI-Tools** (z. B. ChatGPT/DALL·E, Adobe Firefly, Midjourney, Ideogram) generieren oder in **Canva** layouten, im Zielformat exportieren und im Admin hochladen. Lieber wenige, große, klare Motive als viele kleine Kacheln.
 
 ---
 

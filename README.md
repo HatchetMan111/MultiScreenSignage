@@ -259,6 +259,8 @@ Damit Bilder/Videos auf dem Screen gut aussehen, gibt es einen eigenen Leitfaden
 
 Kurzfassung: Querformat `1920 × 1080 px`, Hochformat `1080 × 1920 px`. Der Player beschneidet Bilder nie (Balken statt Beschnitt); Hintergrundfarbe/-bild kaschiert Ränder.
 
+**Demo-Inhalte & eigene Motive:** Weder Installer noch Repo erzeugen fertige Demo-Kampagnen oder Design-Vorlagen. Die zwei Platzhalter-Motive aus `harness/seed_demo.py` (Tageskarte + Getränkekarte) sind nur für UI-Tests und das Vorschaubild da. Für eigene Inhalte – auch für aussagekräftige Demos – Motive mit **KI-Tools** (z. B. ChatGPT/DALL·E, Adobe Firefly, Midjourney, Ideogram) oder **Canva** gestalten, im Zielformat exportieren und im Admin hochladen. Lieber wenige, große, klare Motive als viele kleine Kacheln.
+
 ---
 
 ## 🗂️ Projekt-Struktur
@@ -276,11 +278,11 @@ MultiScreenSignage/
 │   └── preview-mobile.png      ← Mobile Ansicht (390×844)
 ├── harness/
 │   ├── mock-pve-harness.sh     ← Installer-Tests mit gefaktem pct/pvesm/pveam (75 Checks)
-│   ├── seed_demo.py            ← fiktive Demo-Inhalte für UI-Tests/Vorschaubild
-│   └── ui_check.py             ← Playwright-Check: Mobile/Desktop/PWA/Offline
+│   ├── seed_demo.py            ← wenige Platzhalter-Motive für UI-Tests/Vorschaubild (kein Design-Ersatz)
+│   └── ui_check.py             ← Playwright-Check: Mobile/Desktop/PWA/Offline/Server-Uhr
 ├── tests/
 │   ├── conftest.py
-│   └── test_app.py             ← 44 Regressionstests (pytest)
+│   └── test_app.py             ← 46 Regressionstests (pytest)
 └── signage-app/
     ├── app.py                  ← Flask-Einstieg (App-Factory, Header, Fehlerseiten)
     ├── config_store.py         ← Defaults, Config-Transaktionen, Layouts/Zonen, Zeitpläne, Öffnungszeiten, Validierung
@@ -303,7 +305,7 @@ MultiScreenSignage/
 - **Datenmodell-Migrationen:** `load_config()` merged fehlende Unterfelder automatisch aus `DEFAULT_CONFIG` (alte `config.json` bleibt gültig); neue Defaults dort ergänzen statt ad-hoc im Code.
 - **Tests/Build ausführen:**
   ```bash
-  python3 -m pytest                             # 44 Regressionstests (isolierter Datenordner)
+  python3 -m pytest                             # 46 Regressionstests (isolierter Datenordner)
   bash harness/mock-pve-harness.sh              # 75 Installer-Checks ohne Proxmox
   bash -n install-signage.sh && shellcheck -S warning install-signage.sh
   python3 -m py_compile signage-app/*.py harness/*.py
@@ -341,10 +343,10 @@ Ohne `SIGNAGE_ADMIN_PASSWORD` (und ohne vorhandenen Hash in `config.json`) ist d
 - Reboot-Test (`pct reboot 109`): Service wieder `active`, HTTP `200`, IP unverändert, `onboot: 1`
 - Update-Test (`--update --id 109` über denselben veröffentlichten Einzeiler): Exit 0, `config.json`-SHA-256 vorher/nachher identisch (`9fb0d137f1a4…`), Service + HTTP grün
 - `--status` (Exit 0, Service active, HTTP 200) und `--backup` (Exit 0, `/root/signage-backups/signage-109-20261231-132042.tar.gz`, 124 KB, Restore-Inhalt geprüft) getestet
-- UI-Check (Playwright) lokal **80/80** und gegen die Live-Instanz über `http://localhost:18080` (SSH-Tunnel): Mobile 320–430 px + Desktop 768–1920 px ohne horizontales Scrollen/Überläufer, Eingaben ≥ 16 px, Touch-Ziele ≥ 38–40 px, `:focus-visible` sichtbar, keine JS-/Konsolenfehler
+- UI-Check (Playwright) lokal **88/88** (inkl. Server-Uhr, Zeitzone, Öffnungszeiten-Vorschau) und gegen die Live-Instanz über `http://localhost:18080` (SSH-Tunnel, 80/80; die Server-Uhr-Checks wurden live separat bestätigt): Mobile 320–430 px + Desktop 768–1920 px ohne horizontales Scrollen/Überläufer, Eingaben ≥ 16 px, Touch-Ziele ≥ 38–40 px, `:focus-visible` sichtbar, keine JS-/Konsolenfehler
 - PWA: Manifest, Icons 192/512/maskable, apple-touch-icon 180×180, Meta-Tags, Service Worker `ready`, Cache ohne `/api/`-Einträge; Offline-Test (`set_offline(True)`): Player-Shell lädt + klare Meldung „Keine Verbindung“, nach `set_offline(False)` erholt sich der Player automatisch; LAN-HTTP schränkt SW/Install-Prompt wie dokumentiert ein
-- Vorschaubild: `docs/preview.png` (1440×900) + `docs/preview-mobile.png` (390×844) von der echten Live-UI mit fiktiven Demo-Inhalten aufgenommen
-- Hinweis: Die Live-Instanz ist mit fiktiven Demo-Inhalten (Speisekarte/Getränke/Aktion, Screens „Speisekarte“ und „Empfang“) befüllt; das Admin-Passwort wurde bei der Installation gesetzt und steht nicht im Repo.
+- Vorschaubild: `docs/preview.png` (1440×900) + `docs/preview-mobile.png` (390×844) von der echten UI mit den zwei neu gestalteten Demo-Motiven (Tageskarte, Getränkekarte) + Text-Slide aufgenommen
+- Hinweis: Die Live-Instanz diente mit wenigen Platzhalter-Motiven (Tageskarte, Getränkekarte, Text-Slide; Screen „Speisekarte“) als Demo; das Admin-Passwort wurde bei der Installation gesetzt und steht nicht im Repo.
 
 ---
 
